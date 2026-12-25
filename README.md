@@ -39,7 +39,7 @@ Hai lần gọi `VAI-1.3` được ghi trong log của Viettel là `Qwen3 32B`:
 | 25/12/2026 22:52:25 | `chatcmpl-a553028b-d1ce-4c88-987c-002116a8de26` | 407 | 9.028 | Script chỉ gọi `VAI-1.3`, và lần gọi này bắt đầu 1 giây sau khi câu 22 lượt 3 xong. Máy đo mất kết nối lúc 23:05 nên không nhận được câu trả lời |
 | 26/12/2026 02:04:16 | `chatcmpl-5d27eca6-726d-47b4-901e-12abc5962a2b` | 39.567 | 1.393 | [Toàn văn](responses/vai-1.3-vendor-settings/run-1/problem-09.txt), API trả về `model` là `custom_openai/Qwen/Qwen3-32B-FP8` |
 
-Ở lần thứ hai, đề chỉ chừng 250 token mà log ghi 39.567 token vào, nên nhiều khả năng máy chủ đưa phần VAI-1.3 đang viết dở cho Qwen3-32B viết tiếp. Vào cộng ra đúng 40.960, bằng [giới hạn ngữ cảnh của Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B-FP8/blob/main/config.json). [Ảnh chụp chi tiết log](console-log/viettel-console-qwen-fallback.png).
+Ở lần thứ hai, đề chỉ chừng 250 token mà log ghi 39.567 token vào, nên nhiều khả năng máy chủ đưa phần VAI-1.3 đang viết dở cho Qwen3-32B viết tiếp. Vào cộng ra đúng 40.960, bằng [giới hạn ngữ cảnh của Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B-FP8/blob/main/config.json). Ảnh chụp: [trang Logs](console-log/viettel-console-log-qwen-row.png), [chi tiết](console-log/viettel-console-log-qwen-detail.png).
 
 Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó, API luôn báo model là `hosted_vllm/VAI-Legal-1.3.3`.
 
@@ -47,7 +47,7 @@ Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó
 
 - [`results/`](results): mỗi câu một dòng, có giờ bắt đầu, giờ xong, số token vào, số token ra, đáp số, đáp án và link tới toàn văn.
 - [`responses/`](responses): toàn văn phần suy luận và câu trả lời, mỗi câu một file.
-- [`console-log/`](console-log): từng lần gọi trên Model Hub ghép với dòng log của Viettel, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-logs-run-1.png).
+- [`console-log/`](console-log): từng lần gọi trên Model Hub ghép với dòng log của Viettel, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-log-first-call.png).
 - [`data/`](data): JSONL do script ghi lại, tách theo lượt. `retries.jsonl` ghi từng lần đứt kết nối phải gọi lại. `trials/` là các lần chạy thử, không tính điểm. `recall/` là phép thử trí nhớ.
 - [`prompts/prompts.json`](prompts/prompts.json): mẫu prompt và SHA-256 của từng prompt đã gửi.
 - [`PROTOCOL.md`](PROTOCOL.md): cách đo và cách chấm chốt trước khi chạy, cùng những lần đổi và lý do.

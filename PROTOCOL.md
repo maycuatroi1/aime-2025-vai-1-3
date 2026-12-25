@@ -87,7 +87,7 @@ Ghi ngày 26/12/2026.
 - Tên file, code và khoá dữ liệu trong repo đổi sang tiếng Anh. Nội dung các câu trả lời giữ nguyên.
 - Nhà cung cấp `deepinfra/bf16/flex` cắt câu trả lời của Nemotron 3 Super ở 65.536 token, thấp hơn trần 128.000 mà script xin. Giữ nguyên kết quả, tính các lần bị cắt là sai theo đúng cách chấm đã chốt.
 - Lần gọi mã mẫu ở câu 9 do Qwen3-32B trả lời, không phải VAI-1.3, nên không tính vào kết quả của VAI-1.3. Từ đó script ghi mọi tên model xuất hiện trong một câu trả lời, ở trường `models_seen`.
-- Gói 60.000 credit hết khi đang chạy mã mẫu, nên câu 14 không có kết quả.
+- Gói 60.000 credit hết khi đang chạy mã mẫu, nên câu 13 và 14 không có kết quả. VAI-1.3 trả lời 7 câu còn lại, đúng 1.
 
 ## Kết quả kiểm lại
 
