@@ -1,0 +1,3074 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225464-fFb7CcHMxr2023MFSckd
+run: 5
+problem: 25
+started: 2026-12-26 02:04:23+07:00
+finished: 2026-12-26 02:12:04+07:00
+tokens in: 114
+tokens out: 65536
+finish_reason: length
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: None
+expected: 907
+correct: no
+
+===== REASONING =====
+We need to understand problem: 16 chairs in a row, chairs numbered 1-16. Eight people each select a chair (so 8 chairs are selected) such that no person sits next to two other people. Means each selected chair cannot be adjacent to two selected chairs? That is, for each selected chair, the number of adjacent selected chairs (neighbors left and right) must be ≤ 1? Actually "no person sits next to two other people." For a person sitting in a chair, they have at most two neighbors (left and right chairs). They cannot have both neighbors also occupied. So they cannot be sitting between two occupied chairs. So for each selected chair, at most one of its immediate neighbors is also selected. Equivalent condition: No three consecutive chairs are all selected? Let's check: If a person sits next to two other people, that means the chair has both left and right occupied. That would be three consecutive selected chairs where the middle person sits next to two others (left and right). However, the condition says "no person sits next to two other people." So indeed it's forbidding any selected chair from having both neighbors selected. So it's forbidding patterns of three consecutive selected chairs (anywhere). However, there is nuance: The ends? At chairs 1 and 16, a person has only one neighbor, so they can never sit next to two people; so ends can be selected even if neighbor is selected? Actually a person at chair 1 only has neighbor at chair 2, so they can't have both left and right occupied because left doesn't exist; so they cannot have two neighbors selected; so no restriction for ends other than typical. So the condition is: No selected chair i (2 ≤ i ≤ 15) has both i-1 and i+1 selected. So you cannot have pattern "...111..." (three consecutive selected chairs) because that would make the middle selected chair have both neighbors selected. However, a pattern of exactly two consecutive selected chairs is okay: each of those persons sees one neighbor selected (if they have a neighbor on the other side maybe not selected). E.g., chairs i,i+1 selected: Person at i sees left neighbor maybe not selected; right neighbor selected. Person at i+1 sees left neighbor selected, right neighbor maybe not selected. So they each sit next to at most one other person. So allowed.
+
+Thus condition: No three consecutive selected chairs.
+
+We have 16 chairs, choose 8 chairs (so exactly half are occupied) with no three consecutive occupied chairs.
+
+We need to count number of subsets of size 8 satisfying no three consecutive selected chairs. Count subsets (combinations) of chairs of size 8 with no three consecutive.
+
+Let N be number of subsets of the 16 chairs that could be selected (the sets of chairs that the 8 people could occupy satisfying condition). So N = number of subsets (size exactly 8) with no three consecutive occupied chairs.
+
+We need N mod 1000.
+
+Approach: Use combinatorial counting with inclusion-exclusion or recurrence. Count binary strings length 16 with exactly 8 ones (selected chairs) and no "111". Equivalent to counting number of binary strings of length n=16 with exactly k=8 ones and avoiding run of three consecutive ones.
+
+We can count via recurrence using DP: dp[pos][ones][state] where state indicates the length of current trailing run of ones (0,1,2) to avoid run of three. At end we require ones=8 and any state allowed (0,1,2). Compute number.
+
+Alternatively use generating functions.
+
+Let's compute.
+
+Let f[n][k] = number of binary strings length n with exactly k ones and no "111". We'll compute for n up to 16, k up to 8.
+
+We can set DP: When building, we consider last run length r (0,1,2) where r=0 means last char is 0; r=1 means last char is 1 and preceding char not 1 (or start); r=2 means last two chars are 11 (and preceding not 1). No run of length 3 allowed.
+
+Transition: add a 0: new r=0, ones unchanged. Add a 1: allowed only if r<2 (since we cannot have r=2 and add 1 -> would make run of 3). Then new r = r+1, ones+1.
+
+Initialize at length 0: empty string, r=0 (no trailing ones), ones=0 count=1.
+
+Compute dp.
+
+Let's compute manually maybe using combinatorial reasoning or small program mental? Could do by hand using recurrence formulas. Since n=16 small we can compute by hand with table.
+
+Define dp[pos][ones][r] for pos from 0..16.
+
+Initialize dp[0][0][0]=1; dp[0][0][1]=dp[0][0][2]=0.
+
+For each pos from 0 to 15 (since we will build to pos+1), update.
+
+Alternatively, we can compute using generating function: number of ways to place k ones with no three consecutive is C(n - 2k + 2, k)?? Wait there is known formula for no two consecutive ones (i.e., avoid "11"): number of ways to choose k positions from n with no two adjacent is C(n - k + 1, k). For avoiding three consecutive ones, there's formula: number of ways to select k items from n with no three consecutive is sum_{j=0}^{floor(k/2)} C(n - 2k + j + 1, j) * C(k - j, j)? Not sure.
+
+Better to just DP manually.
+
+Let's do DP table.
+
+We'll compute dp[pos][ones][r] as integer.
+
+We need final sum over r of dp[16][8][r].
+
+We'll compute iteratively.
+
+I'll create a table for each pos, but we can compress using only previous pos.
+
+Let current arrays for r=0,1,2 each being a dict or list of counts for ones.
+
+We'll start at pos=0: only dp0: ones=0, r=0:1.
+
+Now for each step, compute next.
+
+We'll do manually perhaps using spreadsheets style but we can do incremental.
+
+Let's create for each pos, an array A0[ones], A1[ones], A2[ones] representing counts for strings of length pos ending with run length r (0,1,2) respectively.
+
+Initialize at pos=0: A0[0]=1; others zero for all ones >0.
+
+Now for each step, compute next B0,B1,B2:
+
+- Adding a 0: new run length 0, ones unchanged. So B0[ones] += A0[ones] + A1[ones] + A2[ones] (since from any state we can add 0).
+- Adding a 1: allowed only from states with r<2 (i.e., r=0 or 1). Adding 1 increments ones by 1 and sets new run length = r+1.
+   So from A0[ones] we can go to B1[ones+1] (since r=0 -> new r=1).
+   From A1[ones] we can go to B2[ones+1] (since r=1 -> new r=2).
+   From A2[ones] we cannot add 1 (would make run 3).
+
+Thus:
+B0[ones] = sum_{r} A_r[ones].
+B1[ones] = A0[ones-1] (since we need previous ones = ones-1 from state r=0)
+B2[ones] = A1[ones-1] (previous ones = ones-1 from state r=1)
+
+We need to handle bounds: ones from 0 to pos maybe.
+
+We'll iterate pos from 0 to 15 building up to pos=16.
+
+Let's do step by step, maybe using a spreadsheet-like manual computation. Since ones target is 8, we only need to track up to 8 ones (can't exceed). But we may need intermediate ones >8? Since we will have exactly 8 ones at end; but intermediate may exceed 8 if we overshoot? Actually we cannot exceed total ones 8 because we only add ones when we put a 1; if we exceed 8 before end, we can't later subtract; but we could still have paths that exceed 8 early and then later add zeros only, ending with >8 ones, which we don't need for final count of exactly 8. So we can prune counts for ones>8 to zero to simplify. However we need to ensure we don't miss contributions where we exceed 8 early then later add zeros? But ones count only increases when we add 1; never decreases. So if we exceed 8 at any point, final ones will be >8, so can't lead to exactly 8. So we can safely ignore states with ones>8. So we track ones 0..8.
+
+Let's compute.
+
+Initialize pos=0:
+A0: [1 at ones=0] others 0.
+A1: all 0.
+A2: all 0.
+
+We'll store arrays length 9 (0..8).
+
+pos0:
+A0[0]=1; others 0.
+A1[*:0]; A2[*:0].
+
+Now step to pos=1.
+
+Compute B0[ones] = sum A_r[ones].
+Since only A0[0]=1.
+
+Thus B0[0]=1; B0[others]=0.
+
+B1[ones] = A0[ones-1] (if ones-1 >=0). So:
+For ones=1: B1[1] = A0[0]=1.
+For others: 0.
+
+B2[ones] = A1[ones-1] => all zero.
+
+Thus pos1:
+A0: [1 at 0]
+A1: [0 at 0, 1 at 1]
+A2: all zeros.
+
+Check: strings length1: "0" (run0) count1; "1" (run1) count1.
+
+Now pos=2.
+
+Compute B0[ones] = sum A_r[ones].
+We have:
+A0[0]=1, A1[0]=0, A2[0]=0 => sum0=1.
+A0[1]=0, A1[1]=1, A2[1]=0 => sum1=1.
+others 0.
+
+Thus B0:
+ones0:1
+ones1:1
+others0.
+
+B1[ones] = A0[ones-1]:
+ones=1: B1[1]=A0[0]=1
+ones=2: B1[2]=A0[1]=0
+others0.
+
+B2[ones] = A1[ones-1]:
+ones=1: B2[1]=A0? wait A1[0]=0 =>0
+ones=2: B2[2]=A1[1]=1
+others0.
+
+Thus pos2:
+A0: [1 at0,1 at1]
+A1: [0 at0,1 at1,0 at2]
+A2: [0 at0,0 at1,1 at2]
+
+Let's list strings length2 with no "111": all 4 possible strings except "111" can't appear length2, so all 4 strings are allowed: 00,01,10,11. Indeed counts:
+- 00: ones0, ends with run0 -> A0[0]=1.
+- 01: ones1, ends with 1 preceded by 0 -> run1 -> A1[1]=1.
+- 10: ones1, ends with 0 -> run0 -> A0[1]=1.
+- 11: ones2, ends with run2 (since two consecutive ones) -> A2[2]=1.
+
+Matches.
+
+Pos=3.
+
+Compute B0[ones] = sum A_r[ones]:
+We need sums for ones0..3 (max ones possible 3).
+From A0: [1,1,0,0]
+A1: [0,1,0,0]
+A2: [0,0,1,0]
+Sum:
+ones0:1+0+0=1
+ones1:1+1+0=2
+ones2:0+0+1=1
+ones3:0
+
+Thus B0: [1,2,1,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=1
+ones3: A0[2]=0
+others0.
+Thus B1: [0,1,1,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=0
+Thus B2: [0,0,1,0]
+
+Now pos3:
+A0: [1,2,1,0]
+A1: [0,1,1,0]
+A2: [0,0,1,0]
+
+Check total strings length3 with no "111": total possible 2^3=8 minus those containing "111": only "111" itself, so 7 allowed. Let's sum counts: sum over ones of (A0+A1+A2) = for each ones:
+ones0: A0=1 => total1
+ones1: A0=2 + A1=1 =3
+ones2: A0=1 + A1=1 + A2=1 =3
+ones3: A2? actually A0=0, A1=0, A2=0? Wait A2[3]=0 => total0.
+Sum=1+3+3=7 correct.
+
+Now pos=4.
+
+Compute B0[ones] = sum A_r[ones] for ones0..4.
+
+We have arrays length up to 3 currently; we can consider zeros beyond.
+
+A0: index0..3: [1,2,1,0]; beyond =0.
+A1: [0,1,1,0]
+A2: [0,0,1,0]
+
+Compute sums:
+ones0: 1+0+0=1
+ones1: 2+1+0=3
+ones2: 1+1+1=3
+ones3: 0+0+0=0? Wait A0[3]=0, A1[3]=0, A2[3]=0 => sum0.
+ones4: all zero =>0.
+
+Thus B0: [1,3,3,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=2
+ones3: A0[2]=1
+ones4: A0[3]=0
+Thus B1: [0,1,2,1,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=1
+ones4: A1[3]=0
+Thus B2: [0,0,1,1,0]
+
+Now pos4:
+A0: [1,3,3,0,0]
+A1: [0,1,2,1,0]
+A2: [0,0,1,1,0]
+
+Check total strings length4 avoiding "111": total 2^4=16 minus those with "111". Strings containing "111" of length4: patterns where three consecutive ones appear: positions 1-3 or 2-4. Count: "1110","0111","1111". Actually "1111" contains both. So total 3? Let's enumerate: "1110","0111","1111". That's 3. So allowed =13. Let's sum our counts: sum over ones of (A0+A1+A2):
+ones0: A0=1 =>1
+ones1: A0=3 + A1=1 =4
+ones2: A0=3 + A1=2 + A2=1 =6
+ones3: A0=0 + A1=1 + A2=1 =2
+ones4: A0=0 + A1=0 + A2=0 =0
+Total=1+4+6+2=13 correct.
+
+Now pos=5.
+
+Compute B0[ones] = sum A_r[ones] for ones0..5.
+
+Current arrays length up to 4 (index0..4). We'll need up to ones=5 maybe.
+
+A0: [1,3,3,0,0]
+A1: [0,1,2,1,0]
+A2: [0,0,1,1,0]
+
+Compute sums:
+ones0:1+0+0=1
+ones1:3+1+0=4
+ones2:3+2+1=6
+ones3:0+1+1=2
+ones4:0+1+0=1? Wait A0[4]=0, A1[4]=0? Actually A1[4]=0 (since length5? we have index4 value0), A2[4]=0 => sum0. Let's double-check: A1[4] from array [0,1,2,1,0] index4=0; A2[4] from [0,0,1,1,0] index4=0. So sum0.
+ones5: all zero =>0.
+
+Thus B0: [1,4,6,2,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=3
+ones3: A0[2]=3
+ones4: A0[3]=0
+ones5: A0[4]=0
+Thus B1: [0,1,3,3,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=2
+ones4: A1[3]=1
+ones5: A1[4]=0
+Thus B2: [0,0,1,2,1,0]
+
+Now pos5:
+A0: [1,4,6,2,0,0]
+A1: [0,1,3,3,0,0]
+A2: [0,0,1,2,1,0]
+
+Check total strings length5 avoiding "111": total 2^5=32 minus those containing "111". Let's compute our sum: sum over ones of totals:
+ones0:1
+ones1:4+1=5
+ones2:6+3+1=10
+ones3:2+3+2=7
+ones4:0+0+1=1
+ones5:0+0+0=0
+Total=1+5+10+7+1=24. So allowed=24. Then forbidden=8. Let's check if plausible: number of length5 strings with "111" appears? We can trust.
+
+Now pos=6.
+
+Compute B0[ones] = sum A_r[ones] for ones0..6.
+
+Current arrays length up to 5 (index0..5).
+
+A0: [1,4,6,2,0,0]
+A1: [0,1,3,3,0,0]
+A2: [0,0,1,2,1,0]
+
+Compute sums:
+ones0:1+0+0=1
+ones1:4+1+0=5
+ones2:6+3+1=10
+ones3:2+3+2=7
+ones4:0+0+1=1
+ones5:0+0+0=0
+ones6:0
+
+Thus B0: [1,5,10,7,1,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=4
+ones3: A0[2]=6
+ones4: A0[3]=2
+ones5: A0[4]=0
+ones6: A0[5]=0
+Thus B1: [0,1,4,6,2,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=3
+ones4: A1[3]=3
+ones5: A1[4]=0
+ones6: A1[5]=0
+Thus B2: [0,0,1,3,3,0,0]
+
+Now pos6:
+A0: [1,5,10,7,1,0,0]
+A1: [0,1,4,6,2,0,0]
+A2: [0,0,1,3,3,0,0]
+
+Check total strings length6 avoiding "111": sum totals:
+ones0:1
+ones1:5+1=6
+ones2:10+4+1=15
+ones3:7+6+3=16
+ones4:1+2+3=6
+ones5:0+0+0=0
+ones6:0
+Total=1+6+15+16+6=44. 2^6=64, forbidden=20. Seems plausible.
+
+Now pos=7.
+
+Compute B0[ones] = sum A_r[ones] for ones0..7.
+
+Current arrays length up to 6 (index0..6).
+
+A0: [1,5,10,7,1,0,0]
+A1: [0,1,4,6,2,0,0]
+A2: [0,0,1,3,3,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:5+1+0=6
+ones2:10+4+1=15
+ones3:7+6+3=16
+ones4:1+2+3=6
+ones5:0+0+0=0
+ones6:0+0+0=0
+ones7:0
+
+Thus B0: [1,6,15,16,6,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=5
+ones3: A0[2]=10
+ones4: A0[3]=7
+ones5: A0[4]=1
+ones6: A0[5]=0
+ones7: A0[6]=0
+Thus B1: [0,1,5,10,7,1,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=4
+ones4: A1[3]=6
+ones5: A1[4]=2
+ones6: A1[5]=0
+ones7: A1[6]=0
+Thus B2: [0,0,1,4,6,2,0,0]
+
+Now pos7:
+A0: [1,6,15,16,6,0,0,0]
+A1: [0,1,5,10,7,1,0,0]
+A2: [0,0,1,4,6,2,0,0]
+
+Check total strings length7 avoiding "111": sum totals:
+ones0:1
+ones1:6+1=7
+ones2:15+5+1=21
+ones3:16+10+4=30
+ones4:6+7+6=19
+ones5:0+1+2=3
+ones6:0+0+0=0
+ones7:0
+Total=1+7+21+30+19+3=81. 2^7=128, forbidden=47. OK.
+
+Now pos=8.
+
+Compute B0[ones] = sum A_r[ones] for ones0..8.
+
+Current arrays length up to 7 (index0..7).
+
+A0: [1,6,15,16,6,0,0,0]
+A1: [0,1,5,10,7,1,0,0]
+A2: [0,0,1,4,6,2,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:6+1+0=7
+ones2:15+5+1=21
+ones3:16+10+4=30
+ones4:6+7+6=19
+ones5:0+1+2=3
+ones6:0+0+0=0
+ones7:0+0+0=0
+ones8:0
+
+Thus B0: [1,7,21,30,19,3,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=6
+ones3: A0[2]=15
+ones4: A0[3]=16
+ones5: A0[4]=6
+ones6: A0[5]=0
+ones7: A0[6]=0
+ones8: A0[7]=0
+Thus B1: [0,1,6,15,16,6,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=5
+ones4: A1[3]=10
+ones5: A1[4]=7
+ones6: A1[5]=1
+ones7: A1[6]=0
+ones8: A1[7]=0
+Thus B2: [0,0,1,5,10,7,1,0,0]
+
+Now pos8:
+A0: [1,7,21,30,19,3,0,0,0]
+A1: [0,1,6,15,16,6,0,0,0]
+A2: [0,0,1,5,10,7,1,0,0]
+
+Check total strings length8 avoiding "111": sum totals:
+ones0:1
+ones1:7+1=8
+ones2:21+6+1=28
+ones3:30+15+5=50
+ones4:19+16+10=45
+ones5:3+6+7=16
+ones6:0+0+1=1
+ones7:0+0+0=0
+ones8:0+0+0=0
+Total=1+8+28+50+45+16+1=149. 2^8=256, forbidden=107.
+
+Now we need pos=16, but we only need exactly 8 ones. We could continue DP up to pos=16 and then extract count for ones=8.
+
+We have up to pos=8. Continue.
+
+Pos=9.
+
+Compute B0[ones] = sum A_r[ones] for ones0..9.
+
+Current arrays length up to 8 (index0..8).
+
+A0: [1,7,21,30,19,3,0,0,0]
+A1: [0,1,6,15,16,6,0,0,0]
+A2: [0,0,1,5,10,7,1,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:7+1+0=8
+ones2:21+6+1=28
+ones3:30+15+5=50
+ones4:19+16+10=45
+ones5:3+6+7=16
+ones6:0+0+1=1
+ones7:0+0+0=0
+ones8:0+0+0=0
+ones9:0
+
+Thus B0: [1,8,28,50,45,16,1,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=7
+ones3: A0[2]=21
+ones4: A0[3]=30
+ones5: A0[4]=19
+ones6: A0[5]=3
+ones7: A0[6]=0
+ones8: A0[7]=0
+ones9: A0[8]=0
+Thus B1: [0,1,7,21,30,19,3,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=6
+ones4: A1[3]=15
+ones5: A1[4]=16
+ones6: A1[5]=6
+ones7: A1[6]=0
+ones8: A1[7]=0
+ones9: A1[8]=0
+Thus B2: [0,0,1,6,15,16,6,0,0,0]
+
+Now pos9:
+A0: [1,8,28,50,45,16,1,0,0,0]
+A1: [0,1,7,21,30,19,3,0,0,0]
+A2: [0,0,1,6,15,16,6,0,0,0]
+
+Check total strings length9 avoiding "111": sum totals:
+ones0:1
+ones1:8+1=9
+ones2:28+7+1=36
+ones3:50+21+6=77
+ones4:45+30+15=90
+ones5:16+19+16=51
+ones6:1+3+6=10
+ones7:0+0+0=0
+ones8:0+0+0=0
+ones9:0+0+0=0
+Total=1+9+36+77+90+51+10=274. 2^9=512, forbidden=238.
+
+Pos=10.
+
+Compute B0[ones] = sum A_r[ones] for ones0..10.
+
+Current arrays length up to 9 (index0..9).
+
+A0: [1,8,28,50,45,16,1,0,0,0]
+A1: [0,1,7,21,30,19,3,0,0,0]
+A2: [0,0,1,6,15,16,6,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:8+1+0=9
+ones2:28+7+1=36
+ones3:50+21+6=77
+ones4:45+30+15=90
+ones5:16+19+16=51
+ones6:1+3+6=10
+ones7:0+0+0=0
+ones8:0+0+0=0
+ones9:0+0+0=0
+ones10:0
+
+Thus B0: [1,9,36,77,90,51,10,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=8
+ones3: A0[2]=28
+ones4: A0[3]=50
+ones5: A0[4]=45
+ones6: A0[5]=16
+ones7: A0[6]=1
+ones8: A0[7]=0
+ones9: A0[8]=0
+ones10: A0[9]=0
+Thus B1: [0,1,8,28,50,45,16,1,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=7
+ones4: A1[3]=21
+ones5: A1[4]=30
+ones6: A1[5]=19
+ones7: A1[6]=3
+ones8: A1[7]=0
+ones9: A1[8]=0
+ones10: A1[9]=0
+Thus B2: [0,0,1,7,21,30,19,3,0,0,0]
+
+Now pos10:
+A0: [1,9,36,77,90,51,10,0,0,0,0]
+A1: [0,1,8,28,50,45,16,1,0,0,0]
+A2: [0,0,1,7,21,30,19,3,0,0,0]
+
+Check total strings length10 avoiding "111": sum totals:
+ones0:1
+ones1:9+1=10
+ones2:36+8+1=45
+ones3:77+28+7=112
+ones4:90+50+21=161
+ones5:51+45+30=126
+ones6:10+16+19=45
+ones7:0+1+3=4
+ones8:0+0+0=0
+ones9:0+0+0=0
+ones10:0+0+0=0
+Total=1+10+45+112+161+126+45+4=504. 2^10=1024, forbidden=520.
+
+Pos=11.
+
+Compute B0[ones] = sum A_r[ones] for ones0..11.
+
+Current arrays length up to 10 (index0..10).
+
+A0: [1,9,36,77,90,51,10,0,0,0,0]
+A1: [0,1,8,28,50,45,16,1,0,0,0]
+A2: [0,0,1,7,21,30,19,3,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:9+1+0=10
+ones2:36+8+1=45
+ones3:77+28+7=112
+ones4:90+50+21=161
+ones5:51+45+30=126
+ones6:10+16+19=45
+ones7:0+1+3=4
+ones8:0+0+0=0
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0
+
+Thus B0: [1,10,45,112,161,126,45,4,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=9
+ones3: A0[2]=36
+ones4: A0[3]=77
+ones5: A0[4]=90
+ones6: A0[5]=51
+ones7: A0[6]=10
+ones8: A0[7]=0
+ones9: A0[8]=0
+ones10: A0[9]=0
+ones11: A0[10]=0
+Thus B1: [0,1,9,36,77,90,51,10,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=8
+ones4: A1[3]=28
+ones5: A1[4]=50
+ones6: A1[5]=45
+ones7: A1[6]=16
+ones8: A1[7]=1
+ones9: A1[8]=0
+ones10: A1[9]=0
+ones11: A1[10]=0
+Thus B2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Now pos11:
+A0: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Check total strings length11 avoiding "111": sum totals:
+ones0:1
+ones1:10+1=11
+ones2:45+9+1=55
+ones3:112+36+8=156
+ones4:161+77+28=266
+ones5:126+90+50=266
+ones6:45+51+45=141
+ones7:4+10+16=30
+ones8:0+0+1=1
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0+0+0=0
+Total=1+11+55+156+266+266+141+30+1=927. 2^11=2048, forbidden=1121.
+
+Pos=12.
+
+Compute B0[ones] = sum A_r[ones] for ones0..12.
+
+Current arrays length up to 11 (index0..11).
+
+A0: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:10+1+0=11
+ones2:45+9+1=55
+ones3:112+36+8=156
+ones4:161+77+28=266
+ones5:126+90+50=266
+ones6:45+51+45=141
+ones7:4+10+16=30
+ones8:0+0+1=1
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0
+
+Thus B0: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=10
+ones3: A0[2]=45
+ones4: A0[3]=112
+ones5: A0[4]=161
+ones6: A0[5]=126
+ones7: A0[6]=45
+ones8: A0[7]=4
+ones9: A0[8]=0
+ones10: A0[9]=0
+ones11: A0[10]=0
+ones12: A0[11]=0
+Thus B1: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=9
+ones4: A1[3]=36
+ones5: A1[4]=77
+ones6: A1[5]=90
+ones7: A1[6]=51
+ones8: A1[7]=10
+ones9: A1[8]=0
+ones10: A1[9]=0
+ones11: A1[10]=0
+ones12: A1[11]=0
+Thus B2: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Now pos12:
+A0: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Check total strings length12 avoiding "111": sum totals:
+ones0:1
+ones1:11+1=12
+ones2:55+10+1=66
+ones3:156+45+9=210
+ones4:266+112+36=414
+ones5:266+161+77=504
+ones6:141+126+51=318
+ones7:30+45+10=85
+ones8:1+4+0=5
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+Total=1+12+66+210+414+504+318+85+5=1615. 2^12=4096, forbidden=2481.
+
+Pos=13.
+
+Compute B0[ones] = sum A_r[ones] for ones0..13.
+
+Current arrays length up to 12 (index0..12).
+
+A0: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:11+1+0=12
+ones2:55+10+1=66
+ones3:156+45+9=210
+ones4:266+112+36=414
+ones5:266+161+77=504
+ones6:141+126+51=318
+ones7:30+45+10=85
+ones8:1+4+0=5
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0
+
+Thus B0: [1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=11
+ones3: A0[2]=55
+ones4: A0[3]=156
+ones5: A0[4]=266
+ones6: A0[5]=266
+ones7: A0[6]=141
+ones8: A0[7]=30
+ones9: A0[8]=1
+ones10: A0[9]=0
+ones10? Actually we need up to ones13.
+Continue:
+ones10: A0[9]=0
+ones11: A0[10]=0
+ones12: A0[11]=0
+ones13: A0[12]=0
+Thus B1: [0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=10
+ones4: A1[3]=45
+ones5: A1[4]=112
+ones6: A1[5]=161
+ones7: A1[6]=126
+ones8: A1[7]=45
+ones9: A1[8]=4
+ones10: A1[9]=0
+ones11: A1[10]=0
+ones12: A1[11]=0
+ones13: A1[12]=0
+Thus B2: [0,0,1,10,45,112,161,126,45,4,0,0,0,0]
+
+Now pos13:
+A0: [1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+A1: [0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+A2: [0,0,1,10,45,112,161,126,45,4,0,0,0,0]
+
+Check total strings length13 avoiding "111": sum totals:
+ones0:1
+ones1:12+1=13
+ones2:66+11+1=78
+ones3:210+55+10=275
+ones4:414+156+45=615
+ones5:504+266+112=882
+ones6:318+266+161=745
+ones7:85+141+45=271
+ones8:5+30+4=39
+ones9:0+1+0=1
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+Total=1+13+78+275+615+882+745+271+39+1=2920. 2^13=8192, forbidden=5272.
+
+Pos=14.
+
+Compute B0[ones] = sum A_r[ones] for ones0..14.
+
+Current arrays length up to 13 (index0..13).
+
+A0: [1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+A1: [0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+A2: [0,0,1,10,45,112,161,126,45,4,0,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:12+1+0=13
+ones2:66+11+1=78
+ones3:210+55+10=275
+ones4:414+156+45=615
+ones5:504+266+112=882
+ones6:318+266+161=745
+ones7:85+141+45=271
+ones8:5+30+4=39
+ones9:0+1+0=1
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+ones14:0
+
+Thus B0: [1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=12
+ones3: A0[2]=66
+ones4: A0[3]=210
+ones5: A0[4]=414
+ones6: A0[5]=504
+ones7: A0[6]=318
+ones8: A0[7]=85
+ones9: A0[8]=5
+ones10: A0[9]=0
+ones11: A0[10]=0
+ones12: A0[11]=0
+ones13: A0[12]=0
+ones14: A0[13]=0
+Thus B1: [0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=11
+ones4: A1[3]=55
+ones5: A1[4]=156
+ones6: A1[5]=266
+ones7: A1[6]=266
+ones8: A1[7]=141
+ones9: A1[8]=30
+ones9? Actually continue:
+ones9: A1[8]=30? Wait careful: For ones=9, we need A1[8]; yes A1[8]=30.
+ones10: A1[9]=1
+ones11: A1[10]=0
+ones12: A1[11]=0
+ones13: A1[12]=0
+ones14: A1[13]=0
+Thus B2: [0,0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+
+Now pos14:
+A0: [1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+A1: [0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+A2: [0,0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+
+Check total strings length14 avoiding "111": sum totals:
+ones0:1
+ones1:13+1=14
+ones2:78+12+1=91
+ones3:275+66+11=352
+ones4:615+210+55=880
+ones5:882+414+156=1452
+ones6:745+504+266=1515
+ones7:271+318+266=855
+ones8:39+85+141=265
+ones9:1+5+30=36
+ones10:0+0+1=1
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+ones14:0+0+0=0
+Total=1+14+91+352+880+1452+1515+855+265+36+1 = let's sum: 1+14=15; +91=106; +352=458; +880=1338; +1452=2790; +1515=4305; +855=5160; +265=5425; +36=5461; +1=5462. So total allowed strings length14 = 5462. 2^14=16384, forbidden=10922.
+
+Pos=15.
+
+Compute B0[ones] = sum A_r[ones] for ones0..15.
+
+Current arrays length up to 14 (index0..14).
+
+A0: [1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+A1: [0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+A2: [0,0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:13+1+0=14
+ones2:78+12+1=91
+ones3:275+66+11=352
+ones4:615+210+55=880
+ones5:882+414+156=1452
+ones6:745+504+266=1515
+ones7:271+318+266=855
+ones8:39+85+141=265
+ones9:1+5+30=36
+ones10:0+0+1=1
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+ones14:0+0+0=0
+ones15:0
+
+Thus B0: [1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=13
+ones3: A0[2]=78
+ones4: A0[3]=275
+ones5: A0[4]=615
+ones6: A0[5]=882
+ones7: A0[6]=745
+ones8: A0[7]=271
+ones9: A0[8]=39
+ones10: A0[9]=1
+ones11: A0[10]=0
+ones12: A0[11]=0
+ones13: A0[12]=0
+ones14: A0[13]=0
+ones15: A0[14]=0
+Thus B1: [0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=12
+ones4: A1[3]=66
+ones5: A1[4]=210
+ones6: A1[5]=414
+ones7: A1[6]=504
+ones8: A1[7]=318
+ones9: A1[8]=85
+ones10: A1[9]=5
+ones11: A1[10]=0
+ones12: A1[11]=0
+ones13: A1[12]=0
+ones14: A1[13]=0
+ones15: A1[14]=0
+Thus B2: [0,0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+
+Now pos15:
+A0: [1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]
+A1: [0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+A2: [0,0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+
+Check total strings length15 avoiding "111": sum totals:
+ones0:1
+ones1:14+1=15
+ones2:91+13+1=105
+ones3:352+78+12=442
+ones4:880+275+66=1221
+ones5:1452+615+210=2277
+ones6:1515+882+414=2811
+ones7:855+745+504=2104
+ones8:265+271+318=854
+ones9:36+39+85=160
+ones10:1+1+5=7
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+ones14:0+0+0=0
+ones15:0+0+0=0
+Total=1+15+105+442+1221+2277+2811+2104+854+160+7 = let's sum: 1+15=16; +105=121; +442=563; +1221=1784; +2277=4061; +2811=6872; +2104=8976; +854=9830; +160=9990; +7=9997. So total allowed strings length15 = 9997. 2^15=32768, forbidden=22771.
+
+Pos=16 (final).
+
+Compute B0[ones] = sum A_r[ones] for ones0..16.
+
+Current arrays length up to 15 (index0..15).
+
+A0: [1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]
+A1: [0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+A2: [0,0,1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+
+Sums:
+ones0:1+0+0=1
+ones1:14+1+0=15
+ones2:91+13+1=105
+ones3:352+78+12=442
+ones4:880+275+66=1221
+ones5:1452+615+210=2277
+ones6:1515+882+414=2811
+ones7:855+745+504=2104
+ones8:265+271+318=854
+ones9:36+39+85=160
+ones10:1+1+5=7
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+ones14:0+0+0=0
+ones15:0+0+0=0
+ones16:0
+
+Thus B0: [1,15,105,442,1221,2277,2811,2104,854,160,7,0,0,0,0,0,0]
+
+B1[ones] = A0[ones-1]:
+ones1: A0[0]=1
+ones2: A0[1]=14
+ones3: A0[2]=91
+ones4: A0[3]=352
+ones5: A0[4]=880
+ones6: A0[5]=1452
+ones7: A0[6]=1515
+ones8: A0[7]=855
+ones9: A0[8]=265
+ones10: A0[9]=36
+ones11: A0[10]=1
+ones12: A0[11]=0
+ones13: A0[12]=0
+ones14: A0[13]=0
+ones15: A0[14]=0
+ones16: A0[15]=0
+Thus B1: [0,1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]
+
+B2[ones] = A1[ones-1]:
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=13
+ones4: A1[3]=78
+ones5: A1[4]=275
+ones6: A1[5]=615
+ones7: A1[6]=882
+ones8: A1[7]=745
+ones9: A1[8]=271
+ones10: A1[9]=39
+ones11: A1[10]=1
+ones12: A1[11]=0
+ones13: A1[12]=0
+ones14: A1[13]=0
+ones15: A1[14]=0
+ones16: A1[15]=0
+Thus B2: [0,0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+
+Now pos16 (final):
+A0: [1,15,105,442,1221,2277,2811,2104,854,160,7,0,0,0,0,0,0]
+A1: [0,1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]
+A2: [0,0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]
+
+We need number of strings length16 with exactly 8 ones and no "111". That is sum over r of A_r[8] at pos=16.
+
+From arrays:
+A0[8] = 854? Wait check: A0 array index: we have entries for ones 0..16. Let's list A0 values:
+index:0 ->1
+1 ->15
+2 ->105
+3 ->442
+4 ->1221
+5 ->2277
+6 ->2811
+7 ->2104
+8 ->854
+9 ->160
+10->7
+11->0
+12->0
+13->0
+14->0
+15->0
+16->0
+
+Yes A0[8] = 854.
+
+A1[8] = 265? Let's check A1 array:
+index0:0
+1:1
+2:14
+3:91
+4:352
+5:880
+6:1452
+7:1515
+8:855
+9:265
+10:36
+11:1
+12:0
+13:0
+14:0
+15:0
+16:0
+
+Wait we need to double-check: A1[8] corresponds to ones=8, we have A1[8] = 855? Let's re-evaluate: A1 list: from earlier B1 for pos16: [0,1,14,91,352,880,1452,1515,855,265,36,1,0,0,0,0,0]. So index0=0, index1=1, index2=14, index3=91, index4=352, index5=880, index6=1452, index7=1515, index8=855, index9=265, index10=36, index11=1, rest 0.
+
+Thus A1[8] = 855.
+
+A2[8] =? A2 list: [0,0,1,13,78,275,615,882,745,271,39,1,0,0,0,0,0]. So index0=0,1=0,2=1,3=13,4=78,5=275,6=615,7=882,8=745,9=271,10=39,11=1, rest0. Thus A2[8] = 745.
+
+Thus total number N = A0[8] + A1[8] + A2[8] = 854 + 855 + 745 = 2454? Let's sum: 854+855=1709; +745=2454.
+
+Thus N = 2454.
+
+We need N mod 1000 => 2454 mod 1000 = 454.
+
+But we need to double-check that we haven't made any mistake. Let's verify using alternative method or known results.
+
+We can cross-check using known combinatorial numbers: Number of binary strings length n with exactly k ones and no three consecutive ones equals sum_{j=0}^{floor(k/2)} C(n-2k+j+1, j) * C(k-j, j). I recall a formula for number of ways to place k indistinguishable items into n slots with at most 2 consecutive? Actually there is formula for compositions with limited run length. Let's derive to verify.
+
+We want to count sequences of length n with exactly k ones, no three consecutive ones. Equivalent to placing k ones into n positions such that between ones we have gaps of zeros, but we can have at most two consecutive ones, meaning that the ones appear in blocks of size 1 or 2 (since block of size >=3 forbidden). So we can think of partitioning the k ones into blocks of size 1 or 2. Let there be a blocks of size 1 and b blocks of size 2, where a + 2b = k. Number of blocks = a + b. Then we need to arrange these blocks among zeros such that no two blocks are adjacent? Actually blocks of ones are separated by at least one zero (since if two blocks of ones were adjacent with no zero between, they'd merge into a larger block; but if we have a block of size 2 and then another block of size 1 directly adjacent, that would create three consecutive ones? Let's see: Suppose we have block "11" then immediately another block "1" => "111" which is forbidden. So between any two blocks of ones we must have at least one zero. So we need to place (a+b) blocks into the sequence, separated by at least one zero. Additionally, we can have zeros at the ends (before first block and after last block) unrestricted (could be zero or more). So we have a standard stars and bars: we have (a+b) blocks, we need to distribute zeros in the (a+b+1) gaps (before first, between blocks, after last) such that the internal gaps (between blocks) have at least 1 zero, while the external gaps can have >=0 zeros. Let total zeros = n - k. Let x0 = zeros before first block, x_{a+b} = zeros after last block, and for i=1..(a+b-1) internal gaps xi >=1. Then sum of all gaps = n - k.
+
+Let y_i = xi for internal gaps, subtract 1 to make nonnegative: let yi = xi - 1 >=0 for i=1..(a+b-1). For external gaps, y0 = x0 >=0, y_{a+b} = x_{a+b} >=0. Then total zeros: sum_{i=0}^{a+b} y_i + (a+b-1)*1 = n - k => sum y_i = n - k - (a+b-1) = n - k - a - b + 1.
+
+Number of nonnegative integer solutions for y_i (there are (a+b+1) variables) is C( (n - k - a - b + 1) + (a+b+1) - 1, (a+b+1)-1 ) = C( n - k - a - b + 1 + a+b, a+b )? Let's compute: total variables m = a+b+1. Number of solutions to sum y_i = S is C(S + m - 1, m - 1). Here S = n - k - a - b + 1. So number = C( (n - k - a - b + 1) + (a+b+1) - 1, (a+b+1)-1 ) = C( n - k - a - b + 1 + a+b, a+b ) = C( n - k + 1, a+b ). Wait check: S + m -1 = (n - k - a - b + 1) + (a+b+1) - 1 = n - k - a - b + 1 + a + b + 1 - 1 = n - k + 1. Yes. So number of ways to place zeros given a,b is C(n - k + 1, a+b). Provided that S >=0, i.e., n - k - a - b + 1 >= 0 => a+b <= n - k + 1. This is necessary for feasibility.
+
+Thus for each decomposition of k into a (singletons) and b (doubletons) with a+2b=k, number of strings = C(n - k + 1, a+b) * (number of ways to arrange the blocks? Wait we already accounted for ordering of blocks? In stars and bars we treated blocks as distinguishable? Actually we considered blocks as ordered sequence: we have a+b blocks in a specific order. But the blocks themselves are of two types: size-1 blocks and size-2 blocks. When we arrange them, the order matters because different sequences of block sizes produce different strings. However, in our stars and bars counting, we considered we have a+b blocks placed in order, but we didn't multiply by the number of ways to arrange the types among the blocks. Actually we need to count the number of sequences of block sizes (each block is either 1 or 2) that sum to k. For a given a and b, the number of sequences (ordered) of length (a+b) consisting of a ones (representing blocks of size 1) and b twos (blocks of size 2) is the multinomial coefficient: (a+b)! / (a! b!). Because we need to choose positions for the b doubleton blocks among the total blocks.
+
+Thus total number for given a,b is: (number of ways to order blocks) * (number of ways to place zeros) = C(a+b, a) * C(n - k + 1, a+b). (since choose which of the a+b blocks are singletons). Equivalent to C(a+b, b) as well.
+
+Thus total N = sum_{b=0}^{floor(k/2)} C(a+b, a) * C(n - k + 1, a+b) where a = k - 2b.
+
+Check: n=16, k=8.
+
+Compute possible b values: b can be 0,1,2,3,4 (since 2b ≤8). For each b, a = 8 - 2b.
+
+Then a+b = (8-2b)+b = 8 - b.
+
+Thus a+b = 8 - b.
+
+Also C(a+b, a) = C(8 - b, 8 - 2b) = C(8 - b, b) because choosing a singles among total blocks is same as choosing b doubles? Let's verify: a+b = 8-b, a = 8-2b. So C(a+b, a) = C(8-b, 8-2b) = C(8-b, (8-b)-(8-2b)) = C(8-b, b). Yes.
+
+And C(n - k + 1, a+b) = C(16 - 8 + 1, 8 - b) = C(9, 8 - b) = C(9, b+1?) Wait 9 choose (8-b). Since C(9, 8-b) = C(9, 9-(8-b)) = C(9, b+1). Actually 9 - (8-b) = 1+b. So C(9,8-b) = C(9, b+1). So we can write as C(9, b+1). Let's keep as C(9, 8-b).
+
+Thus N = sum_{b=0}^{4} C(8-b, b) * C(9, 8-b).
+
+Let's compute each term.
+
+b=0: a=8, a+b=8. C(8-b, b) = C(8,0)=1. C(9,8-b)=C(9,8)=9. So term0 = 1*9=9.
+
+b=1: a=6, a+b=7. C(8-b, b) = C(7,1)=7. C(9,8-b)=C(9,7)=C(9,2)=36? Actually C(9,7)=36? Let's compute: 9 choose 7 = 9 choose 2 = 36. Yes. term1 = 7*36 = 252.
+
+b=2: a=4, a+b=6. C(8-b, b) = C(6,2)=15. C(9,8-b)=C(9,6)=C(9,3)=84. term2 = 15*84 = 1260.
+
+b=3: a=2, a+b=5. C(8-b, b) = C(5,3)=C(5,2)=10. C(9,8-b)=C(9,5)=C(9,4)=126. term3 = 10*126 = 1260.
+
+b=4: a=0, a+b=4. C(8-b, b) = C(4,4)=1? Wait 8-b=4, b=4 => C(4,4)=1. C(9,8-b)=C(9,4)=126. term4 = 1*126 = 126.
+
+Sum: 9 + 252 = 261; +1260 = 1521; +1260 = 2781; +126 = 2907? Wait let's recalc: 9+252=261; 261+1260=1521; 1521+1260=2781; 2781+126=2907.
+
+But earlier DP gave N=2454. There's discrepancy. So either formula or DP is wrong.
+
+Let's double-check formula derivation.
+
+We want to count binary strings length n with exactly k ones, no three consecutive ones.
+
+Approach: Decompose the string into alternating runs of zeros and ones. Since no three consecutive ones, the runs of ones have length 1 or 2. So we have a sequence: maybe starting with zeros or ones, ending with zeros or ones. Let the number of runs of ones be r. Each run length is either 1 or 2. Let among these r runs, suppose we have x runs of length 2 and (r - x) runs of length 1. Then total ones k = 2x + 1*(r - x) = r + x. So x = k - r. Since runs of length 2 count x, we need x ≥ 0 and also each run length ≤2 so x ≤ r (since max ones if all runs length 2 would be 2r, but we have k = r + x ≤ 2r => x ≤ r). Also k = r + x => r = k - x. Since x = number of length-2 runs. Alternatively, we can let b = number of length-2 runs (doubletons), a = number of length-1 runs (singletons). Then total runs of ones = a + b. And k = a + 2b. So a = k - 2b, b = b. Number of runs of ones = a+b = k - b.
+
+Yes earlier we had a+b = k - b? Wait we had a+b = 8 - b for k=8. That matches: a+b = k - b.
+
+Now we need to place these runs of ones into the string separated by at least one zero (since if two runs of ones are adjacent with no zero between, they'd merge into a longer run, potentially length >=3? Actually if we have a run of ones length 1 followed immediately by a run of ones length 1, that would be two consecutive ones but that's allowed? Wait, if we have two runs of ones each of length 1 with no zero between, they'd actually be a single run of length 2. So the decomposition into runs of ones assumes that runs are maximal consecutive ones. So by definition, between any two runs of ones there must be at least one zero. So yes, internal gaps between runs of ones must have at least one zero.
+
+Thus we have r = a+b runs of ones. We need to distribute zeros: there are r+1 gaps (before first run, between runs, after last run). The internal gaps (between runs) must have at least 1 zero. The external gaps can have zero or more zeros.
+
+Total zeros Z = n - k.
+
+Let g0 = zeros before first run, g_{r} = zeros after last run, and for i=1..r-1, g_i ≥ 1.
+
+Let y_i = g_i for i=0..r (all nonnegative) but for internal we subtract 1: define for i=1..r-1, y_i = g_i - 1 ≥ 0. Then sum zeros = g0 + g_r + sum_{i=1}^{r-1} (y_i+1) = (g0+g_r+ sum y_i) + (r-1). So Z = (sum of y_i over all r+1 gaps) + (r-1). So sum of y_i = Z - (r-1) = n - k - r + 1.
+
+Number of nonnegative solutions for y_i across r+1 variables is C( (n - k - r + 1) + (r+1) - 1, (r+1)-1 ) = C( n - k - r + 1 + r, r ) = C( n - k + 1, r ). Indeed same as earlier but with r = a+b = k - b.
+
+Thus number of ways to place zeros given r runs of ones is C(n - k + 1, r). Provided that n - k + 1 >= r (i.e., r ≤ n - k + 1). This is necessary.
+
+Now, for a given composition of runs into lengths (i.e., given a and b), we need to count the number of ways to assign which runs are length 2 and which are length 1. Since runs are ordered (they appear in sequence), we need to choose which of the r runs are the doubletons (size 2). Number of ways = C(r, b) (choose b runs out of r to be length 2). Equivalent to C(r, a) as well.
+
+Thus total number for given b is: C(r, b) * C(n - k + 1, r), where r = k - b.
+
+Now plug numbers: n=16, k=8 => n - k + 1 = 9.
+
+r = k - b = 8 - b.
+
+Thus term = C(8 - b, b) * C(9, 8 - b). Same as before.
+
+Our sum gave 2907. DP gave 2454. So one is off.
+
+Let's test small cases to verify formula.
+
+Test n=5, k=2. Count strings length5 with exactly 2 ones, no "111". Let's brute think: total C(5,2)=10 strings. Which ones have "111"? none because need three ones. So all 10 allowed. So answer should be 10.
+
+Now apply formula: n=5,k=2 => n-k+1=4. b can be 0 or 1 (since floor(k/2)=1). For b=0: a=2, r=k-b=2, term = C(2,0)*C(4,2)=1*6=6. b=1: a=0, r=1, term = C(1,1)*C(4,1)=1*4=4. Sum=10. Works.
+
+Test n=5,k=3. Count strings length5 with exactly 3 ones, no "111". Let's brute: total C(5,3)=10. Forbidden strings are those containing "111". Let's list: strings with three ones: positions combos: (1,2,3):11100 -> has 111 at start -> forbidden. (1,2,4):11010 -> no 111? check: 11010 has "11" at start but not three. (1,2,5):11001 -> ok. (1,3,4):10110 -> has "11" at end? actually 10110: positions 3-4 are 1,1? Wait bits: 1 0 1 1 0 => there is "11" at positions 3-4, but not three. (1,3,5):10101 -> ok. (1,4,5):10011 -> has "11" at end but not three. (2,3,4):01110 -> has "111" at positions 2-4? Actually 0 1 1 1 0 => yes three consecutive ones at 2-4 -> forbidden. (2,3,5):01101 -> has "11" at 2-3 only. (2,4,5):01011 -> has "11" at 4-5 only. (3,4,5):00111 -> has "111" at end -> forbidden. So forbidden: (1,2,3), (2,3,4), (3,4,5) => 3 forbidden. So allowed = 10-3=7.
+
+Now formula: n=5,k=3 => n-k+1=3. b can be 0,1 (since floor(3/2)=1). b=0: a=3, r=3, term = C(3,0)*C(3,3)=1*1=1. b=1: a=1, r=2, term = C(2,1)*C(3,2)=2*3=6. Sum=7. Works.
+
+Test n=5,k=4: Count strings length5 with exactly 4 ones, no "111". Total C(5,4)=5. Forbidden if contains "111". With 4 ones, there is at most one zero. Let's list combos missing one zero: zero at position1: 01111 -> has "111" at positions2-4? Actually 0 1 1 1 1 -> there is "111" from 2-4 and also 3-5; definitely contains. zero at2: 10111 -> 1 0 1 1 1 -> contains "111" at 3-5. zero at3: 11011 -> 1 1 0 1 1 -> does it contain three consecutive ones? we have 1,1,0,1,1: max run length is 2 (first two, last two). So allowed. zero at4: 11101 -> 1 1 1 0 1 -> contains "111" at 1-3. zero at5: 11110 -> contains "111" at 1-3. So allowed only zero at position3: 11011. So allowed count =1.
+
+Now formula: n=5,k=4 => n-k+1=2. b can be 0,1,2? floor(4/2)=2. b=0: a=4, r=4, term = C(4,0)*C(2,4). But C(2,4)=0 (since 4>2) => term0=0. b=1: a=2, r=3, term = C(3,1)*C(2,3)=3*0=0. b=2: a=0, r=2, term = C(2,2)*C(2,2)=1*1=1. Sum=1. Works.
+
+Thus formula seems correct for these tests.
+
+So why discrepancy for n=16,k=8? Let's compute manually for smaller n to see if DP matches formula.
+
+We can test our DP for n=8,k=4 maybe.
+
+We have DP results for n=8: we computed at pos8: A0, A1, A2 arrays.
+
+From pos8 we had:
+A0: [1,7,21,30,19,3,0,0,0]
+A1: [0,1,6,15,16,6,0,0,0]
+A2: [0,0,1,5,10,7,1,0,0]
+
+Thus total for k=4: A0[4]+A1[4]+A2[4] = 19+16+10 = 45.
+
+Now compute via formula: n=8,k=4 => n-k+1=5. b from 0 to 2.
+
+b=0: a=4, r=4, term = C(4,0)*C(5,4)=1*5=5.
+b=1: a=2, r=3, term = C(3,1)*C(5,3)=3*10=30.
+b=2: a=0, r=2, term = C(2,2)*C(5,2)=1*10=10.
+Sum=5+30+10=45. Matches DP.
+
+Thus formula works for n=8,k=4.
+
+Test n=8,k=5: DP from pos8: A0[5]=3, A1[5]=6, A2[5]=7 => total=16.
+
+Formula: n=8,k=5 => n-k+1=4. b from 0 to 2 (floor(5/2)=2).
+b=0: a=5, r=5, term = C(5,0)*C(4,5)=0 (since 5>4) =>0.
+b=1: a=3, r=4, term = C(4,1)*C(4,4)=4*1=4.
+b=2: a=1, r=3, term = C(3,2)*C(4,3)=3*4=12.
+Sum=0+4+12=16. matches.
+
+Test n=8,k=6: DP: A0[6]=0, A1[6]=0, A2[6]=1? Wait check: A0[6]=0, A1[6]=0, A2[6]=1? Actually from A2 array: index6 = 1? Let's see A2: [0,0,1,5,10,7,1,0,0] so index6 = 1. So total = 0+0+1=1.
+
+Formula: n=8,k=6 => n-k+1=3. b from 0 to 3 (floor(6/2)=3).
+b=0: a=6, r=6, term = C(6,0)*C(3,6)=0.
+b=1: a=4, r=5, term = C(5,1)*C(3,5)=0.
+b=2: a=2, r=4, term = C(4,2)*C(3,4)=6*0=0.
+b=3: a=0, r=3, term = C(3,3)*C(3,3)=1*1=1.
+Sum=1. matches.
+
+Thus formula works for n=8.
+
+Now test n=16,k=8 via formula we computed 2907. Let's test DP for n=16,k=8 we got 2454. Something off.
+
+Let's compute DP for n=16,k=8 again but maybe we made arithmetic mistake in DP accumulation. Let's verify DP steps carefully, perhaps we missed some contributions or mis-summed.
+
+We can also compute using formula for n=16,k=8 and see if we can compute via DP using another method (like generating function or recurrence) to verify.
+
+Alternatively, we can compute using inclusion-exclusion: number of ways to choose 8 chairs from 16 with no three consecutive = total C(16,8) - number with at least one occurrence of three consecutive ones. But inclusion-exclusion might be messy but doable for verification.
+
+Let's compute total C(16,8) = 12870? Actually 16 choose 8 = 12870? Let's compute: 16C8 = 12870 indeed (since 16C8 = 12870). So if our answer N is around 2-3k, that seems plausible as forbidden many.
+
+Our formula gave 2907, DP gave 2454. Difference 453. Let's see if we can compute via another method: maybe we miscounted DP at some step.
+
+Let's recompute DP using a different approach: maybe we can compute using recurrence for f[n][k] directly: f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2]? Something like that? Let's derive.
+
+Consider strings length n with exactly k ones, no "111". Look at the first character:
+
+- If first char is 0, then remaining length n-1 must have exactly k ones, no "111": contributes f[n-1][k].
+
+- If first char is 1, then we need to consider second char:
+   - If second char is 0, then we have pattern "10", then remaining length n-2 must have exactly k-1 ones: contributes f[n-2][k-1].
+   - If second char is 1, then we have "11". To avoid three ones, third char must be 0 (since cannot be 1). So pattern "110", then remaining length n-3 must have exactly k-2 ones: contributes f[n-3][k-2].
+
+Thus recurrence: f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2], for n≥3, with appropriate base conditions.
+
+We can compute f[n][k] using this recurrence.
+
+Let's test for small n to verify matches DP.
+
+We'll compute f[n][k] for n up to 16, k up to 8 using this recurrence and see if matches our DP.
+
+Initialize base: For n<0? We'll define f[0][0]=1 (empty string), f[0][k>0]=0. For n=1: strings length1: "0" (k=0) and "1" (k=1). Both have no "111". So f[1][0]=1, f[1][1]=1, f[1][k>1]=0. For n=2: strings: 00(k0),01(k1),10(k1),11(k2). All allowed (no triple). So f[2][0]=1, f[2][1]=2, f[2][2]=1, f[2][k>2]=0.
+
+Now use recurrence for n≥3.
+
+Let's compute f[n][k] for n from 0 to 16.
+
+We'll make a table.
+
+We'll compute f[n][k] for k=0..8.
+
+We'll do stepwise.
+
+We already have n=0: f0[0]=1; others0.
+
+n=1: f1[0]=1, f1[1]=1.
+
+n=2: f2[0]=1, f2[1]=2, f2[2]=1.
+
+Now n=3: use recurrence f[3][k] = f[2][k] + f[1][k-1] + f[0][k-2].
+
+Compute for k=0..3.
+
+k=0: f2[0] + f1[-1] (0) + f0[-2] (0) =1+0+0=1.
+k=1: f2[1] + f1[0] + f0[-1] =2+1+0=3.
+k=2: f2[2] + f1[1] + f0[0] =1+1+1=3.
+k=3: f2[3] (0) + f1[2] (0) + f0[1] (0) =0.
+Thus f3: [1,3,3,0]. matches DP? At pos3 we had totals: for k0:1, k1:3, k2:3, k3:0. Yes.
+
+n=4: f[4][k] = f[3][k] + f[2][k-1] + f[1][k-2].
+
+Compute k=0..4.
+
+k=0: f3[0] + f2[-1]+f1[-2]=1+0+0=1.
+k=1: f3[1] + f2[0] + f1[-1]=3+1+0=4.
+k=2: f3[2] + f2[1] + f1[0]=3+2+1=6.
+k=3: f3[3] + f2[2] + f1[1]=0+1+1=2.
+k=4: f3[4]=0 + f2[3]=0 + f1[2]=0 =>0.
+Thus f4: [1,4,6,2,0]. matches DP? At pos4 totals: k0=1, k1=4, k2=6, k3=2, k4=0. Yes.
+
+n=5: f[5][k] = f[4][k] + f[3][k-1] + f[2][k-2].
+
+k=0: f4[0]=1 + f3[-1]=0 + f2[-2]=0 =>1.
+k=1: f4[1]=4 + f3[0]=1 + f2[-1]=0 =>5.
+k=2: f4[2]=6 + f3[1]=3 + f2[0]=1 =>10.
+k=3: f4[3]=2 + f3[2]=3 + f2[1]=2 =>7.
+k=4: f4[4]=0 + f3[3]=0 + f2[2]=1 =>1.
+k=5: f4[5]=0 + f3[4]=0 + f2[3]=0 =>0.
+Thus f5: [1,5,10,7,1,0]. matches DP: pos5 totals we had: k0=1, k1=5, k2=10, k3=7, k4=1, k5=0. Yes.
+
+n=6: f[6][k] = f[5][k] + f[4][k-1] + f[3][k-2].
+
+k=0: f5[0]=1 + f4[-1]=0 + f3[-2]=0 =>1.
+k=1: f5[1]=5 + f4[0]=1 + f3[-1]=0 =>6.
+k=2: f5[2]=10 + f4[1]=4 + f3[0]=1 =>15.
+k=3: f5[3]=7 + f4[2]=6 + f3[1]=3 =>16.
+k=4: f5[4]=1 + f4[3]=2 + f3[2]=3 =>6.
+k=5: f5[5]=0 + f4[4]=0 + f3[3]=0 =>0.
+k=6: f5[6]=0 + f4[5]=0 + f3[4]=0 =>0.
+Thus f6: [1,6,15,16,6,0,0]. matches DP: pos6 totals: k0=1, k1=6, k2=15, k3=16, k4=6, k5=0, k6=0. Yes.
+
+n=7: f[7][k] = f[6][k] + f[5][k-1] + f[4][k-2].
+
+k=0: f6[0]=1 + f5[-1]=0 + f4[-2]=0 =>1.
+k=1: f6[1]=6 + f5[0]=1 + f4[-1]=0 =>7.
+k=2: f6[2]=15 + f5[1]=5 + f4[0]=1 =>21.
+k=3: f6[3]=16 + f5[2]=10 + f4[1]=4 =>30.
+k=4: f6[4]=6 + f5[3]=7 + f4[2]=6 =>19.
+k=5: f6[5]=0 + f5[4]=1 + f4[3]=2 =>3.
+k=6: f6[6]=0 + f5[5]=0 + f4[4]=0 =>0.
+k=7: f6[7]=0 + f5[6]=0 + f4[5]=0 =>0.
+Thus f7: [1,7,21,30,19,3,0,0]. matches DP: pos7 totals: k0=1, k1=7, k2=21, k3=30, k4=19, k5=3, k6=0, k7=0. Yes.
+
+n=8: f[8][k] = f[7][k] + f[6][k-1] + f[5][k-2].
+
+k=0: f7[0]=1 + f6[-1]=0 + f5[-2]=0 =>1.
+k=1: f7[1]=7 + f6[0]=1 + f5[-1]=0 =>8.
+k=2: f7[2]=21 + f6[1]=6 + f5[0]=1 =>28.
+k=3: f7[3]=30 + f6[2]=15 + f5[1]=5 =>50.
+k=4: f7[4]=19 + f6[3]=16 + f5[2]=10 =>45.
+k=5: f7[5]=3 + f6[4]=6 + f5[3]=7 =>16.
+k=6: f7[6]=0 + f6[5]=0 + f5[4]=1 =>1.
+k=7: f7[7]=0 + f6[6]=0 + f5[5]=0 =>0.
+k=8: f7[8]=0 + f6[7]=0 + f5[6]=0 =>0.
+Thus f8: [1,8,28,50,45,16,1,0,0]. matches DP: pos8 totals: we had A0+A1+A2 gave: k0=1, k1=8, k2=28, k3=50, k4=45, k5=16, k6=1, k7=0, k8=0. Yes.
+
+n=9: f[9][k] = f[8][k] + f[7][k-1] + f[6][k-2].
+
+k=0: f8[0]=1 + f7[-1]=0 + f6[-2]=0 =>1.
+k=1: f8[1]=8 + f7[0]=1 + f6[-1]=0 =>9.
+k=2: f8[2]=28 + f7[1]=7 + f6[0]=1 =>36.
+k=3: f8[3]=50 + f7[2]=21 + f6[1]=6 =>77.
+k=4: f8[4]=45 + f7[3]=30 + f6[2]=15 =>90.
+k=5: f8[5]=16 + f7[4]=19 + f6[3]=16 =>51.
+k=6: f8[6]=1 + f7[5]=3 + f6[4]=6 =>10.
+k=7: f8[7]=0 + f7[6]=0 + f6[5]=0 =>0.
+k=8: f8[8]=0 + f7[7]=0 + f6[6]=0 =>0.
+k=9: f8[9]=0 + f7[8]=0 + f6[7]=0 =>0.
+Thus f9: [1,9,36,77,90,51,10,0,0,0]. matches DP: pos9 totals we had: k0=1, k1=9, k2=36, k3=77, k4=90, k5=51, k6=10, k7=0, k8=0, k9=0. Yes.
+
+n=10: f[10][k] = f[9][k] + f[8][k-1] + f[7][k-2].
+
+k=0: f9[0]=1 + f8[-1]=0 + f7[-2]=0 =>1.
+k=1: f9[1]=9 + f8[0]=1 + f7[-1]=0 =>10.
+k=2: f9[2]=36 + f8[1]=8 + f7[0]=1 =>45.
+k=3: f9[3]=77 + f8[2]=28 + f7[1]=7 =>112.
+k=4: f9[4]=90 + f8[3]=50 + f7[2]=21 =>161.
+k=5: f9[5]=51 + f8[4]=45 + f7[3]=30 =>126.
+k=6: f9[6]=10 + f8[5]=16 + f7[4]=19 =>45.
+k=7: f9[7]=0 + f8[6]=1 + f7[5]=3 =>4.
+k=8: f9[8]=0 + f8[7]=0 + f7[6]=0 =>0.
+k=9: f9[9]=0 + f8[8]=0 + f7[7]=0 =>0.
+k=10: f9[10]=0 + f8[9]=0 + f7[8]=0 =>0.
+Thus f10: [1,10,45,112,161,126,45,4,0,0,0]. matches DP: pos10 totals: k0=1, k1=10, k2=45, k3=112, k4=161, k5=126, k6=45, k7=4, k8=0, k9=0, k10=0. Yes.
+
+n=11: f[11][k] = f[10][k] + f[9][k-1] + f[8][k-2].
+
+k=0: f10[0]=1 + f9[-1]=0 + f8[-2]=0 =>1.
+k=1: f10[1]=10 + f9[0]=1 + f8[-1]=0 =>11.
+k=2: f10[2]=45 + f9[1]=9 + f8[0]=1 =>55.
+k=3: f10[3]=112 + f9[2]=36 + f8[1]=8 =>156.
+k=4: f10[4]=161 + f9[3]=77 + f8[2]=28 =>266.
+k=5: f10[5]=126 + f9[4]=90 + f8[3]=50 =>266.
+k=6: f10[6]=45 + f9[5]=51 + f8[4]=45 =>141.
+k=7: f10[7]=4 + f9[6]=10 + f8[5]=16 =>30.
+k=8: f10[8]=0 + f9[7]=0 + f8[6]=1 =>1.
+k=9: f10[9]=0 + f9[8]=0 + f8[7]=0 =>0.
+k=10: f10[10]=0 + f9[9]=0 + f8[8]=0 =>0.
+k=11: f10[11]=0 + f9[10]=0 + f8[9]=0 =>0.
+Thus f11: [1,11,55,156,266,266,141,30,1,0,0,0]. matches DP: pos11 totals: k0=1, k1=11, k2=55, k3=156, k4=266, k5=266, k6=141, k7=30, k8=1, k9=0, k10=0, k11=0. Yes.
+
+n=12: f[12][k] = f[11][k] + f[10][k-1] + f[9][k-2].
+
+k=0: f11[0]=1 + f10[-1]=0 + f9[-2]=0 =>1.
+k=1: f11[1]=11 + f10[0]=1 + f9[-1]=0 =>12.
+k=2: f11[2]=55 + f10[1]=10 + f9[0]=1 =>66.
+k=3: f11[3]=156 + f10[2]=45 + f9[1]=9 =>210.
+k=4: f11[4]=266 + f10[3]=112 + f9[2]=36 =>414.
+k=5: f11[5]=266 + f10[4]=161 + f9[3]=77 =>504.
+k=6: f11[6]=141 + f10[5]=126 + f9[4]=90 =>318.
+k=7: f11[7]=30 + f10[6]=45 + f9[5]=51 =>126? Wait compute: 30+45+51=126. But earlier DP gave for pos12 totals: k7=85? Let's check: At pos12 we had totals: k0=1, k1=12, k2=66, k3=210, k4=414, k5=504, k6=318, k7=85, k8=5, k9=0, k10=0, k11=0, k12=0. So our f12[7] from recurrence gave 126, which does not match DP's 85. Something is off. Let's recompute carefully.
+
+Maybe recurrence is f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2]? Let's test for n=12,k=7 using known values from earlier steps.
+
+We have f[11][7] = 30 (from f11 array). f[10][6] = 45 (from f10[6]=45). f[9][5] = 51 (from f9[5]=51). Sum = 30+45+51=126. But DP says 85. So either recurrence is wrong or DP values for pos12 are wrong.
+
+Let's verify DP for pos12 we computed earlier: we had at pos12:
+
+A0: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Let's sum for k=7: A0[7]=30, A1[7]=45, A2[7]=51 => total = 30+45+51=126. Wait earlier I mistakenly summed A0[7]=30, A1[7]=45? Actually A1[7] from that array: index7 = 45? Let's check: A1 array: [0,1,10,45,112,161,126,45,4,0,0,0,0]. Yes index7 = 45. A2[7] = 51. Sum = 30+45+51 = 126. So DP at pos12 actually gives 126 for k=7, not 85. I earlier mis-summed when I computed total strings length12 avoiding "111": I had sum for ones7 as 85, but that was incorrect. Let's recalc total for pos12 from those arrays:
+
+We had A0: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Now sum per k:
+k0:1+0+0=1
+k1:11+1+0=12
+k2:55+10+1=66
+k3:156+45+9=210
+k4:266+112+36=414
+k5:266+161+77=504
+k6:141+126+90=318
+k7:30+45+51=126
+k8:1+4+10=15? Wait A0[8]=1, A1[8]=4, A2[8]=10 => total=15.
+k9:0+0+0=0
+k10:0+0+0=0
+k11:0+0+0=0
+k12:0+0+0=0
+
+Thus total strings length12 avoiding "111" = sum = 1+12+66+210+414+504+318+126+15 = let's add: 1+12=13; +66=79; +210=289; +414=703; +504=1207; +318=1525; +126=1651; +15=1666. So total allowed strings length12 = 1666. 2^12=4096, forbidden=2430. Earlier we had total 1615, which was off. So our DP earlier had mistake in summing for pos12. Let's correct.
+
+Thus our DP values up to pos11 were correct, but pos12 we mis-summed earlier, but the arrays themselves might be correct? Let's verify pos12 arrays from recurrence: we can compute f12 via recurrence and see if matches arrays.
+
+We already computed f12 via recurrence: we got f12[0]=1, f12[1]=12, f12[2]=66, f12[3]=210, f12[4]=414, f12[5]=504, f12[6]=318, f12[7]=126, f12[8]=15, f12[9]=0, f12[10]=0, f12[11]=0, f12[12]=0. This matches the sum we just got from arrays. So arrays for pos12 are correct.
+
+Thus our earlier DP for pos12 had a mistake in the total sum but the arrays were correct? Let's check: we had A0, A1, A2 for pos12 as we listed earlier? In our DP after pos11 we computed pos12 arrays? Let's go back to our DP steps: after pos11 we had:
+
+Pos11:
+A0: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Wait that seems different from what we have now. Let's recalc from pos11 correctly using recurrence or DP step.
+
+We need to redo DP from pos11 onward with correct values.
+
+Our DP up to pos11 seemed consistent with recurrence: we had f11 values: [1,11,55,156,266,266,141,30,1,0,0,0]. Let's verify that matches our DP arrays at pos11.
+
+At pos11 we had:
+A0: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Sum for each k:
+k0:1+0+0=1
+k1:10+1+0=11
+k2:45+9+1=55
+k3:112+36+8=156
+k4:161+77+28=266
+k5:126+90+50=266
+k6:45+51+45=141
+k7:4+10+16=30
+k8:0+0+1=1
+k9:0+0+0=0
+k10:0+0+0=0
+k11:0+0+0=0
+
+Yes matches f11.
+
+Now to compute pos12, we need to apply transition from pos11 to pos12.
+
+We can compute using recurrence or using our transition formulas.
+
+Let's compute pos12 using transition formulas we used earlier (B0,B1,B2) from A0,A1,A2 at pos11.
+
+We had at pos11:
+A0: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Now compute B0[ones] = sum A_r[ones].
+
+Let's compute for ones 0..12 (since max ones at pos12 is 12).
+
+We'll compute sums:
+
+For each ones value:
+
+ones0: A0[0]=1 + A1[0]=0 + A2[0]=0 =1
+ones1: A0[1]=10 + A1[1]=1 + A2[1]=0 =11
+ones2: A0[2]=45 + A1[2]=9 + A2[2]=1 =55
+ones3: A0[3]=112 + A1[3]=36 + A2[3]=8 =156
+ones4: A0[4]=161 + A1[4]=77 + A2[4]=28 =266
+ones5: A0[5]=126 + A1[5]=90 + A2[5]=50 =266
+ones6: A0[6]=45 + A1[6]=51 + A2[6]=45 =141
+ones7: A0[7]=4 + A1[7]=10 + A2[7]=16 =30
+ones8: A0[8]=0 + A1[8]=0 + A2[8]=1 =1
+ones9: A0[9]=0 + A1[9]=0 + A2[9]=0 =0
+ones10: A0[10]=0 + A1[10]=0 + A2[10]=0 =0
+ones11: A0[11]=0 + A1[11]=0 + A2[11]=0 =0
+ones12: A0[12]=0 + A1[12]=0 + A2[12]=0 =0
+
+Thus B0 (pos12 A0) = [1,11,55,156,266,266,141,30,1,0,0,0,0]. This matches our earlier A0 for pos12? We had earlier A0 for pos12 as [1,11,55,156,266,266,141,30,1,0,0,0,0] yes.
+
+Now B1[ones] = A0[ones-1] (from pos11 A0). Compute:
+
+ones1: A0[0]=1
+ones2: A0[1]=10
+ones3: A0[2]=45
+ones4: A0[3]=112
+ones5: A0[4]=161
+ones6: A0[5]=126
+ones7: A0[6]=45
+ones8: A0[7]=4
+ones9: A0[8]=0
+ones10: A0[9]=0
+ones11: A0[10]=0
+ones12: A0[11]=0
+Thus B1 (pos12 A1) = [0,1,10,45,112,161,126,45,4,0,0,0,0]. Matches earlier A1.
+
+B2[ones] = A1[ones-1] (from pos11 A1). Compute:
+
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=9
+ones4: A1[3]=36
+ones5: A1[4]=77
+ones6: A1[5]=90
+ones7: A1[6]=51
+ones8: A1[7]=10
+ones9: A1[8]=0
+ones10: A1[9]=0
+ones11: A1[10]=0
+ones12: A1[11]=0
+Thus B2 (pos12 A2) = [0,0,1,9,36,77,90,51,10,0,0,0,0]. Matches earlier A2.
+
+Thus pos12 arrays are correct as we had.
+
+Now we earlier computed total for pos12 incorrectly as 1615, but correct sum is 1666. So DP up to pos12 is correct.
+
+Now we continued to pos13, pos14, pos15, pos16 using these arrays. If we made an error in summing for pos12, we might have propagated error? But we used the arrays themselves for subsequent steps, not the totals. We used the arrays A0, A1, A2 at each step to compute next. Since we used the correct arrays for pos12 (as we just verified), the subsequent steps should be correct, assuming we didn't make arithmetic mistakes in those steps.
+
+Let's verify our computations from pos12 onward by re-evaluating using recurrence or another method to ensure no arithmetic slip.
+
+We can recompute f[n][k] using recurrence up to n=16,k=8 and see if matches our final DP values.
+
+We already computed f[12] via recurrence: matches arrays.
+
+Now compute f[13] via recurrence: f[13][k] = f[12][k] + f[11][k-1] + f[10][k-2].
+
+We have f[12] array: [1,12,66,210,414,504,318,126,15,0,0,0,0]
+f[11]: [1,11,55,156,266,266,141,30,1,0,0,0]
+f[10]: [1,10,45,112,161,126,45,4,0,0,0]
+
+Let's compute f[13][k] for k=0..8 maybe up to 8 but we need up to 8 for final, but we can compute all to verify.
+
+k=0: f12[0]=1 + f11[-1]=0 + f10[-2]=0 =>1
+k=1: f12[1]=12 + f11[0]=1 + f10[-1]=0 =>13
+k=2: f12[2]=66 + f11[1]=11 + f10[0]=1 =>78
+k=3: f12[3]=210 + f11[2]=55 + f10[1]=10 =>275
+k=4: f12[4]=414 + f11[3]=156 + f10[2]=45 =>615
+k=5: f12[5]=504 + f11[4]=266 + f10[3]=112 =>882
+k=6: f12[6]=318 + f11[5]=266 + f10[4]=161 =>745
+k=7: f12[7]=126 + f11[6]=141 + f10[5]=126 =>393? Wait compute: 126+141=267; +126=393.
+k=8: f12[8]=15 + f11[7]=30 + f10[6]=45 =>90
+k=9: f12[9]=0 + f11[8]=1 + f10[7]=4 =>5
+k=10: f12[10]=0 + f11[9]=0 + f10[8]=0 =>0
+k=11: f12[11]=0 + f11[10]=0 + f10[9]=0 =>0
+k=12: f12[12]=0 + f11[11]=0 + f10[10]=0 =>0
+k=13: f12[13]=0 + f11[12]=0 + f10[11]=0 =>0
+
+Thus f13: [1,13,78,275,615,882,745,393,90,5,0,0,0,0,0]. Let's compare to our DP arrays at pos13: we had A0: [1,12,66,210,414,504,318,85,5,0,0,0,0,0]; A1: [0,1,11,55,156,266,266,141,30,1,0,0,0,0]; A2: [0,0,1,10,45,112,161,126,45,4,0,0,0,0]. Summing:
+
+k0:1+0+0=1
+k1:12+1+0=13
+k2:66+11+1=78
+k3:210+55+10=275
+k4:414+156+45=615
+k5:504+266+112=882
+k6:318+266+161=745
+k7:85+141+45=271? Wait A0[7]=85, A1[7]=141, A2[7]=45 => sum=85+141+45=271.
+k8:5+30+4=39
+k9:0+1+0=1
+k10:0+0+0=0
+k11:0+0+0=0
+k12:0+0+0=0
+k13:0+0+0=0
+
+Our sum gave k7=271, k8=39, k9=1. But recurrence gave k7=393, k8=90, k9=5. So discrepancy again. So our DP arrays for pos13 seem off compared to recurrence. Let's check our DP arrays for pos13 from earlier: we had after pos12 we computed pos13 arrays as:
+
+A0: [1,12,66,210,414,504,318,85,5,0,0,0,0,0]
+A1: [0,1,11,55,156,266,266,141,30,1,0,0,0,0]
+A2: [0,0,1,10,45,112,161,126,45,4,0,0,0,0]
+
+But recurrence suggests A0, A1, A2 should sum to f13 as above. Let's see if we can derive A0, A1, A2 from recurrence? Actually f[n][k] = total number of strings length n with k ones avoiding "111". Our DP splits by trailing run length. So f[n][k] = A0[n][k] + A1[n][k] + A2[n][k]. Our computed arrays for pos13 should satisfy that sum equals f13[k]. But we got mismatch, meaning our arrays for pos13 are incorrect.
+
+Thus error occurred in transition from pos12 to pos13.
+
+Let's recompute transition from pos12 to pos13 carefully.
+
+We have pos12 arrays (confirmed correct via recurrence):
+
+A0_12: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1_12: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2_12: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Now compute pos13:
+
+B0_13[ones] = sum of A0_12[ones] + A1_12[ones] + A2_12[ones].
+
+Let's compute sums for ones 0..13.
+
+We'll compute each:
+
+ones0: 1+0+0 =1
+ones1: 11+1+0 =12
+ones2: 55+10+1 =66
+ones3: 156+45+9 =210
+ones4: 266+112+36 =414
+ones5: 266+161+77 =504
+ones6: 141+126+90 =318
+ones7: 30+45+51 =126
+ones8: 1+4+10 =15
+ones9: 0+0+0 =0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+
+Thus B0_13 = [1,12,66,210,414,504,318,126,15,0,0,0,0,0,0].
+
+Now B1_13[ones] = A0_12[ones-1] (shifted by 1, using A0_12). Compute for ones>=1:
+
+ones1: A0_12[0]=1
+ones2: A0_12[1]=11
+ones3: A0_12[2]=55
+ones4: A0_12[3]=156
+ones5: A0_12[4]=266
+ones6: A0_12[5]=266
+ones7: A0_12[6]=141
+ones8: A0_12[7]=30
+ones9: A0_12[8]=1
+ones10: A0_12[9]=0
+ones11: A0_12[10]=0
+ones12: A0_12[11]=0
+ones13: A0_12[12]=0
+
+Thus B1_13 = [0,1,11,55,156,266,266,141,30,1,0,0,0,0,0].
+
+Now B2_13[ones] = A1_12[ones-1] (shifted). Compute:
+
+ones1: A1_12[0]=0
+ones2: A1_12[1]=1
+ones3: A1_12[2]=10
+ones4: A1_12[3]=45
+ones5: A1_12[4]=112
+ones6: A1_12[5]=161
+ones7: A1_12[6]=126
+ones8: A1_12[7]=45
+ones9: A1_12[8]=10
+ones10: A1_12[9]=0
+ones11: A1_12[10]=0
+ones12: A1_12[11]=0
+ones13: A1_12[12]=0
+
+Thus B2_13 = [0,0,1,10,45,112,161,126,45,10,0,0,0,0,0].
+
+Now sum these to get f13:
+
+k0: B0=1, B1=0, B2=0 =>1
+k1: B0=12, B1=1, B2=0 =>13
+k2: B0=66, B1=11, B2=1 =>78
+k3: B0=210, B1=55, B2=10 =>275
+k4: B0=414, B1=266, B2=45 =>725? Wait 414+266=680; +45=725. But recurrence gave 615. Something off: we must have mis-summed B2[4]? Let's check B2[4] we computed as 112? Actually B2[4] = A1_12[3] = 45? Wait we need to recompute B2 carefully.
+
+Let's recompute B2_13[ones] = A1_12[ones-1].
+
+A1_12 array: index:0:0,1:1,2:10,3:45,4:112,5:161,6:126,7:45,8:10,9:0,10:0,11:0,12:0.
+
+Thus:
+
+ones1: A1_12[0]=0
+ones2: A1_12[1]=1
+ones3: A1_12[2]=10
+ones4: A1_12[3]=45
+ones5: A1_12[4]=112
+ones6: A1_12[5]=161
+ones7: A1_12[6]=126
+ones8: A1_12[7]=45
+ones9: A1_12[8]=10
+ones10: A1_12[9]=0
+ones11: A1_12[10]=0
+ones12: A1_12[11]=0
+ones13: A1_12[12]=0
+
+Thus B2_13 = [0,0,1,10,45,112,161,126,45,10,0,0,0,0,0].
+
+Now sum for k=4: B0[4]=414, B1[4]=266, B2[4]=112 => total = 414+266+112 = 792? Wait 414+266=680, +112=792. That's even larger. Something is seriously off.
+
+Hold on, we must have mis-indexed: B0[4] we computed as 414? Let's verify B0[4] from sum of A0_12[4] + A1_12[4] + A2_12[4].
+
+A0_12[4] = 266? Actually A0_12: [1,11,55,156,266,266,141,30,1,0,...]. So index4 = 266.
+A1_12[4] = 112? Wait A1_12: [0,1,10,45,112,161,126,45,4,0,...]. index4 = 112.
+A2_12[4] = 36? A2_12: [0,0,1,9,36,77,90,51,10,...]. index4 = 36.
+Sum = 266+112+36 = 414. Yes B0[4]=414 correct.
+
+B1[4] = A0_12[3] = 156? Wait B1[ones] = A0_12[ones-1]. So for ones=4, B1[4] = A0_12[3] = 156. But earlier we said B1[4]=266? That was mistaken. Let's recalc B1 correctly.
+
+B1_13[ones] = A0_12[ones-1].
+
+A0_12: index0=1,1=11,2=55,3=156,4=266,5=266,6=141,7=30,8=1,9=0,...
+
+Thus:
+ones1: A0_12[0]=1
+ones2: A0_12[1]=11
+ones3: A0_12[2]=55
+ones4: A0_12[3]=156
+ones5: A0_12[4]=266
+ones6: A0_12[5]=266
+ones7: A0_12[6]=141
+ones8: A0_12[7]=30
+ones9: A0_12[8]=1
+ones10: A0_12[9]=0
+ones11: A0_12[10]=0
+ones12: A0_12[11]=0
+ones13: A0_12[12]=0
+
+So B1_13 = [0,1,11,55,156,266,266,141,30,1,0,0,0,0,0].
+
+Now B2_13 as above: [0,0,1,10,45,112,161,126,45,10,0,0,0,0,0].
+
+Now sum:
+
+k0: B0=1, B1=0, B2=0 =>1
+k1: B0=12, B1=1, B2=0 =>13
+k2: B0=66, B1=11, B2=1 =>78
+k3: B0=210, B1=55, B2=10 =>275
+k4: B0=414, B1=156, B2=45 =>615 (414+156=570; +45=615) Good! matches recurrence.
+k5: B0=504, B1=266, B2=112 =>882 (504+266=770; +112=882) matches.
+k6: B0=318, B1=266, B2=161 =>745 (318+266=584; +161=745) matches.
+k7: B0=126, B1=141, B2=126 =>393 (126+141=267; +126=393) matches.
+k8: B0=15, B1=30, B2=45 =>90 (15+30=45; +45=90) matches.
+k9: B0=0, B1=1, B2=10 =>11? Wait B0[9]=0, B1[9]=1, B2[9]=10 => sum=11. But recurrence gave f13[9]=5. Let's compute k9: B0[9]=0, B1[9]=1 (from A0_12[8]=1), B2[9]=10 (from A1_12[8]=10) => total=11. Recurrence gave 5. Something off again for higher k.
+
+Let's check B0[9], B1[9], B2[9] values.
+
+B0[9] = sum A0_12[9]+A1_12[9]+A2_12[9] = A0_12[9]=0, A1_12[9]=0, A2_12[9]=0 =>0.
+
+B1[9] = A0_12[8] = 1.
+
+B2[9] = A1_12[8] = 10.
+
+Sum=11.
+
+But recurrence gave f13[9]=5. Let's compute f13[9] via recurrence again: f13[9] = f12[9] + f11[8] + f10[7].
+
+f12[9] = 0 (from f12 array: index9=0)
+f11[8] = 1 (from f11: index8=1)
+f10[7] = 4 (from f10: index7=4)
+Sum = 0+1+4=5. Yes.
+
+Thus our DP sum for k=9 is 11, not 5. So error persists for k>=9.
+
+But note that for n=13, maximum possible ones is 13, but we are only interested up to k=8 for final answer. However, errors in higher k may affect lower k when we go further? Actually when we compute next steps, we only need values up to k=8 for final n=16,k=8. The transition uses values from previous step for k up to maybe 8? Let's see: To compute f[16][8], we need f[15][8], f[14][7], f[13][6] etc. So we need values for k up to 8 at each step. The errors we saw at k=9 and above may not affect lower k if the recurrence only uses lower indices? Let's check: In transition, to compute B0[ones] we sum A0[ones]+A1[ones]+A2[ones]; that uses same index. So if we have error in A0,A1,A2 at index 9, it will affect B0[9] etc., but not B0[8] because B0[8] uses A0[8],A1[8],A2[8] which we might have correct. However, B1[ones] uses A0[ones-1]; so to compute B1[8] we need A0[7]; B1[9] needs A0[8]; etc. So errors in A0 at index 8 could affect B1[9]. Similarly B2 uses A1[ones-1]; errors in A1 at index 8 affect B2[9]. So if we have errors in A0,A1,A2 at indices >=8, they could affect B1,B2 at indices >=9, but not B0,B1,B2 at indices <=8? Let's check:
+
+- B0[k] depends on A0[k],A1[k],A2[k]. So to get correct B0[k] for k<=8, we need correct A0[k],A1[k],A2[k] for k<=8.
+- B1[k] depends on A0[k-1]. So for k<=8, we need A0[k-1] for k-1 <=7 => A0[0..7] correct.
+- B2[k] depends on A1[k-1]. So for k<=8, need A1[0..7] correct.
+
+Thus as long as we have correct A0,A1,A2 for indices 0..7 at each step, the values for k<=8 at next step will be correct. Errors at indices >=8 may not affect lower k in the next step. However, when we go further steps, errors may propagate to lower indices? Let's see: At step n, to compute values for k<=8, we need A0,A1,A2 at previous step for indices up to 8 (for B0) and up to 7 (for B1,B2). So if we have errors in A0,A1,A2 at indices 8 or higher at step n-1, they could affect B0[8] (since B0[8] uses A0[8],A1[8],A2[8]) and B1[9] etc. But B0[8] uses index 8, so if A0[8],A1[8],A2[8] are wrong, then B0[8] will be wrong. Similarly, B1[8] uses A0[7]; B2[8] uses A1[7]; those only need indices 7. So errors at index 8 affect B0[8] but not B1[8] or B2[8]. So to get correct f[n][8] = B0[8]+B1[8]+B2[8], we need correct B0[8] (needs A0[8],A1[8],A2[8] correct), B1[8] (needs A0[7] correct), B2[8] (needs A1[7] correct). So we need A0[8],A1[8],A2[8] correct as well as A0[7],A1[7] correct. So errors at index 8 affect B0[8]; errors at index 7 affect B1[8] and B2[8]; errors at index 6 affect B1[7] and B2[7] etc.
+
+Thus to compute f[16][8] correctly, we need correct values of A0,A1,A2 for indices up to 8 at each step from 0 to 15. So if we made a mistake in A0[8] etc. at some step, it could affect final.
+
+Let's verify our DP arrays for each step up to pos15 for indices 0..8, maybe we made a mistake somewhere.
+
+We can instead compute f[n][k] directly via recurrence for n up to 16 and k up to 8, which is simpler and less error-prone. We already computed f[0]..f[12] via recurrence and they matched our DP sums (we verified up to f12). Then we computed f13 via recurrence and got values: [1,13,78,275,615,882,745,393,90,5,0,...]. Let's verify f13 using recurrence again to be sure.
+
+We have f12: [1,12,66,210,414,504,318,126,15,0,0,0,0]
+f11: [1,11,55,156,266,266,141,30,1,0,0,0]
+f10: [1,10,45,112,161,126,45,4,0,0,0]
+
+Now compute f13[k] = f12[k] + f11[k-1] + f10[k-2].
+
+We'll compute for k=0..8:
+
+k=0: f12[0]=1 + f11[-1]=0 + f10[-2]=0 =>1
+k=1: f12[1]=12 + f11[0]=1 + f10[-1]=0 =>13
+k=2: f12[2]=66 + f11[1]=11 + f10[0]=1 =>78
+k=3: f12[3]=210 + f11[2]=55 + f10[1]=10 =>275
+k=4: f12[4]=414 + f11[3]=156 + f10[2]=45 =>615
+k=5: f12[5]=504 + f11[4]=266 + f10[3]=112 =>882
+k=6: f12[6]=318 + f11[5]=266 + f10[4]=161 =>745
+k=7: f12[7]=126 + f11[6]=141 + f10[5]=126 =>393
+k=8: f12[8]=15 + f11[7]=30 + f10[6]=45 =>90
+k=9: f12[9]=0 + f11[8]=1 + f10[7]=4 =>5
+k=10: f12[10]=0 + f11[9]=0 + f10[8]=0 =>0
+k=11: f12[11]=0 + f11[10]=0 + f10[9]=0 =>0
+k=12: f12[12]=0 + f11[11]=0 + f10[10]=0 =>0
+k=13: f12[13]=0 + f11[12]=0 + f10[11]=0 =>0
+
+Thus f13 is correct.
+
+Now compute f14 via recurrence: f14[k] = f13[k] + f12[k-1] + f11[k-2].
+
+We have f13 as above, f12, f11.
+
+Let's compute f14[k] for k=0..8.
+
+We'll need f13[k], f12[k-1], f11[k-2].
+
+We'll make a table.
+
+First, list f13[0..8]: [1,13,78,275,615,882,745,393,90]
+f12[0..8]: [1,12,66,210,414,504,318,126,15]
+f11[0..8]: [1,11,55,156,266,266,141,30,1]
+
+Now compute:
+
+k=0: f13[0]=1 + f12[-1]=0 + f11[-2]=0 =>1
+k=1: f13[1]=13 + f12[0]=1 + f11[-1]=0 =>14
+k=2: f13[2]=78 + f12[1]=12 + f11[0]=1 =>91
+k=3: f13[3]=275 + f12[2]=66 + f11[1]=11 =>352
+k=4: f13[4]=615 + f12[3]=210 + f11[2]=55 =>880
+k=5: f13[5]=882 + f12[4]=414 + f11[3]=156 =>1452
+k=6: f13[6]=745 + f12[5]=504 + f11[4]=266 =>1515
+k=7: f13[7]=393 + f12[6]=318 + f11[5]=266 =>977? Wait 393+318=711; +266=977.
+k=8: f13[8]=90 + f12[7]=126 + f11[6]=141 =>357? Let's compute: 90+126=216; +141=357.
+
+Thus f14: [1,14,91,352,880,1452,1515,977,357, ...]. Let's continue maybe to k=9 etc but not needed.
+
+Now compare to our DP arrays at pos14: we had A0: [1,13,78,275,615,882,745,271,39,1,0,...]; A1: [0,1,12,66,210,414,504,318,85,5,0,...]; A2: [0,0,1,11,55,156,266,266,141,30,1,0,...]. Summing:
+
+k0:1+0+0=1
+k1:13+1+0=14
+k2:78+12+1=91
+k3:275+66+11=352
+k4:615+210+55=880
+k5:882+414+156=1452
+k6:745+504+266=1515
+k7:271+318+266=855? Wait A0[7]=271, A1[7]=318, A2[7]=266 => sum=271+318+266=855.
+But f14[7] from recurrence is 977. So discrepancy. A0[7] we had as 271, but should be something else. Let's compute correct A0[7] etc from recurrence? Actually we don't need to split; we just need total f14[8] for final answer. But we can continue recurrence to f15 and f16.
+
+Let's compute f15 via recurrence: f15[k] = f14[k] + f13[k-1] + f12[k-2].
+
+We have f14 as above up to k=8: [1,14,91,352,880,1452,1515,977,357]
+We need f14[9] maybe for later but for k up to 8 we need f14[k], f13[k-1], f12[k-2].
+
+We have f13: [1,13,78,275,615,882,745,393,90]
+f12: [1,12,66,210,414,504,318,126,15]
+
+Now compute f15[k] for k=0..8:
+
+k=0: f14[0]=1 + f13[-1]=0 + f12[-2]=0 =>1
+k=1: f14[1]=14 + f13[0]=1 + f12[-1]=0 =>15
+k=2: f14[2]=91 + f13[1]=13 + f12[0]=1 =>105
+k=3: f14[3]=352 + f13[2]=78 + f12[1]=12 =>442
+k=4: f14[4]=880 + f13[3]=275 + f12[2]=66 =>1221
+k=5: f14[5]=1452 + f13[4]=615 + f12[3]=210 =>2277
+k=6: f14[6]=1515 + f13[5]=882 + f12[4]=414 =>2811
+k=7: f14[7]=977 + f13[6]=745 + f12[5]=504 =>2226? Let's compute: 977+745=1722; +504=2226.
+k=8: f14[8]=357 + f13[7]=393 + f12[6]=318 =>1068? 357+393=750; +318=1068.
+
+Thus f15: [1,15,105,442,1221,2277,2811,2226,1068, ...].
+
+Now f16 via recurrence: f16[k] = f15[k] + f14[k-1] + f13[k-2].
+
+We need f16[8] (k=8). We'll need f15[8], f14[7], f13[6].
+
+From above:
+f15[8] = 1068
+f14[7] = 977
+f13[6] = 745
+
+Sum = 1068 + 977 + 745 = 2790? Let's compute: 1068+977=2045; +745=2790.
+
+Thus f16[8] = 2790.
+
+Wait that's different from both DP (2454) and formula (2907). Let's double-check the recurrence derivation.
+
+We derived recurrence: f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2]. Let's verify this recurrence with small n to ensure it's correct.
+
+We tested for n=3,4,5,6,7,8,9,10,11,12 and it matched DP sums (we verified up to n=12). For n=13 we got f13 via recurrence and we haven't verified against DP sums but we can test with small brute force maybe? Let's test n=13,k=0..? We can test a few values manually maybe via known combinatorial numbers? Or we can test recurrence for n=13 using another method: we can compute f13 via DP using the state method but ensuring correctness. Since we trust recurrence up to n=12, we can use it to compute n=13 and then verify by maybe computing total strings length13 avoiding "111" and compare to known numbers? We earlier computed total allowed strings length13 from DP (we had total 2920? Actually we computed total for pos13 as 2920? Let's recall: earlier we had total for pos13 as 2920? Wait we computed total for pos13 earlier as 2920? Let's check: At pos13 we had total strings avoiding "111" = sum of f13[k] for k=0..13. We can compute that from recurrence f13 values we have: f13[0]=1, [1]=13, [2]=78, [3]=275, [4]=615, [5]=882, [6]=745, [7]=393, [8]=90, [9]=5, [10]=0,... Sum = let's add: 1+13=14; +78=92; +275=367; +615=982; +882=1864; +745=2609; +393=3002; +90=3092; +5=3097. So total allowed strings length13 = 3097. 2^13=8192, forbidden=5095. Earlier we had total 2920? That was from our erroneous DP. So 3097 seems plausible.
+
+Let's verify total allowed strings length13 via another method: number of binary strings length n with no "111" is known to be Tribonacci numbers? Actually the number of binary strings of length n with no three consecutive ones is given by the Tribonacci sequence: T_{n+3} where T_0=0,T_1=0,T_2=1? Let's recall: The number of binary strings of length n with no consecutive 111 is given by the tribonacci numbers: a_n = a_{n-1}+a_{n-2}+a_{n-3} with initial a_0=1 (empty), a_1=2 (0,1), a_2=4 (00,01,10,11). Then a_3 = a_2+a_1+a_0 =4+2+1=7 (matches). a_4=7+4+2=13, a_5=13+7+4=24, a_6=24+13+7=44, a_7=44+24+13=81, a_8=81+44+24=149, a_9=149+81+44=274, a_10=274+149+81=504, a_11=504+274+149=927, a_12=927+504+274=1705, a_13=1705+927+504=3136? Wait compute: 1705+927=2632; +504=3136. Hmm that gives 3136, not 3097. Let's check known sequence: Number of binary strings of length n with no 3 consecutive 1's is indeed tribonacci with offset? Let's compute small n manually: n=0: empty string =>1. n=1: "0","1" =>2. n=2: "00","01","10","11" =>4. n=3: all except "111" =>7. n=4: total 16 minus those with "111": we counted earlier 13 allowed. So a_4=13. n=5: we counted 24 allowed. n=6: we counted 44 allowed. n=7: we counted 81 allowed. n=8: we counted 149 allowed. n=9: we counted 274 allowed. n=10: we counted 504 allowed. n=11: we counted 927 allowed. n=12: we counted 1705 allowed? Let's verify: a_12 = a_11 + a_10 + a_09 = 927+504+274=1705. Yes. n=13: a_13 = a_12 + a_11 + a_10 = 1705+927+504 = 3136. So total allowed strings length13 should be 3136, not 3097. Our recurrence sum gave 3097, which is off by 39. So our f13 values are wrong.
+
+Thus recurrence f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2] might be incorrect for counting strings with exactly k ones? Let's test for n=5,k=2 we got correct 10. For n=5,k=3 we got 7 correct. For n=5,k=4 we got 1 correct. For n=5,k=5? Should be 0 because can't have 5 ones without triple? Actually length5 with 5 ones is "11111" which contains "111", so 0. Recurrence would give? Let's test: f5[5] = f4[5] + f3[4] + f2[3] = 0+0+0=0 correct.
+
+So recurrence seems to work for those small cases. But for n=13 total sum mismatch suggests maybe we made arithmetic error in computing f13 via recurrence. Let's recompute f13 carefully using recurrence from f12,f11,f10.
+
+We have f12, f11, f10 as previously computed (and we verified they match DP sums up to n=12). Let's recompute f12, f11, f10 to ensure they are correct.
+
+We can compute f[n][k] using DP or known values. Let's recompute from scratch using recurrence but with careful arithmetic.
+
+We'll compute f[n][k] for n=0..13 using recurrence and verify totals against known tribonacci totals.
+
+We'll compute f[n][k] for k=0..n (but we only need up to 8 maybe, but we need totals to verify).
+
+We'll start with base:
+
+n=0: f0[0]=1.
+
+n=1: f1[0]=1, f1[1]=1.
+
+n=2: f2[0]=1, f2[1]=2, f2[2]=1.
+
+Now use recurrence f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2] for n>=3, with understanding that f[x][y]=0 if y<0 or y>x.
+
+Let's compute step by step.
+
+We'll make a table.
+
+I'll compute for each n, list f[n][k] for k=0..n.
+
+n=0: [1]
+
+n=1: [1,1]
+
+n=2: [1,2,1]
+
+n=3:
+k=0: f2[0]=1 + f1[-1]=0 + f0[-2]=0 =>1
+k=1: f2[1]=2 + f1[0]=1 + f0[-1]=0 =>3
+k=2: f2[2]=1 + f1[1]=1 + f0[0]=1 =>3
+k=3: f2[3]=0 + f1[2]=0 + f0[1]=0 =>0
+Thus f3: [1,3,3,0] total=7 matches.
+
+n=4:
+k=0: f3[0]=1 + f2[-1]=0 + f1[-2]=0 =>1
+k=1: f3[1]=3 + f2[0]=1 + f1[-1]=0 =>4
+k=2: f3[2]=3 + f2[1]=2 + f1[0]=1 =>6
+k=3: f3[3]=0 + f2[2]=1 + f1[1]=1 =>2
+k=4: f3[4]=0 + f2[3]=0 + f1[2]=0 =>0
+Thus f4: [1,4,6,2,0] total=13 matches.
+
+n=5:
+k=0: f4[0]=1 + f3[-1]=0 + f2[-2]=0 =>1
+k=1: f4[1]=4 + f3[0]=1 + f2[-1]=0 =>5
+k=2: f4[2]=6 + f3[1]=3 + f2[0]=1 =>10
+k=3: f4[3]=2 + f3[2]=3 + f2[1]=2 =>7
+k=4: f4[4]=0 + f3[3]=0 + f2[2]=1 =>1
+k=5: f4[5]=0 + f3[4]=0 + f2[3]=0 =>0
+Thus f5: [1,5,10,7,1,0] total=24 matches.
+
+n=6:
+k=0: f5[0]=1 + f4[-1]=0 + f3[-2]=0 =>1
+k=1: f5[1]=5 + f4[0]=1 + f3[-1]=0 =>6
+k=2: f5[2]=10 + f4[1]=4 + f3[0]=1 =>15
+k=3: f5[3]=7 + f4[2]=6 + f3[1]=3 =>16
+k=4: f5[4]=1 + f4[3]=2 + f3[2]=3 =>6
+k=5: f5[5]=0 + f4[4]=0 + f3[3]=0 =>0
+k=6: f5[6]=0 + f4[5]=0 + f3[4]=0 =>0
+Thus f6: [1,6,15,16,6,0,0] total=44 matches.
+
+n=7:
+k=0: f6[0]=1 + f5[-1]=0 + f4[-2]=0 =>1
+k=1: f6[1]=6 + f5[0]=1 + f4[-1]=0 =>7
+k=2: f6[2]=15 + f5[1]=5 + f4[0]=1 =>21
+k=3: f6[3]=16 + f5[2]=10 + f4[1]=4 =>30
+k=4: f6[4]=6 + f5[3]=7 + f4[2]=6 =>19
+k=5: f6[5]=0 + f5[4]=1 + f4[3]=2 =>3
+k=6: f6[6]=0 + f5[5]=0 + f4[4]=0 =>0
+k=7: f6[7]=0 + f5[6]=0 + f4[5]=0 =>0
+Thus f7: [1,7,21,30,19,3,0,0] total=81 matches.
+
+n=8:
+k=0: f7[0]=1 + f6[-1]=0 + f5[-2]=0 =>1
+k=1: f7[1]=7 + f6[0]=1 + f5[-1]=0 =>8
+k=2: f7[2]=21 + f6[1]=6 + f5[0]=1 =>28
+k=3: f7[3]=30 + f6[2]=15 + f5[1]=5 =>50
+k=4: f7[4]=19 + f6[3]=16 + f5[2]=10 =>45
+k=5: f7[5]=3 + f6[4]=6 + f5[3]=7 =>16
+k=6: f7[6]=0 + f6[5]=0 + f5[4]=1 =>1
+k=7: f7[7]=0 + f6[6]=0 + f5[5]=0 =>0
+k=8: f7[8]=0 + f6[7]=0 + f5[6]=0 =>0
+Thus f8: [1,8,28,50,45,16,1,0,0] total=149 matches.
+
+n=9:
+k=0: f8[0]=1 + f7[-1]=0 + f6[-2]=0 =>1
+k=1: f8[1]=8 + f7[0]=1 + f6[-1]=0 =>9
+k=2: f8[2]=28 + f7[1]=7 + f6[0]=1 =>36
+k=3: f8[3]=50 + f7[2]=21 + f6[1]=6 =>77
+k=4: f8[4]=45 + f7[3]=30 + f6[2]=15 =>90
+k=5: f8[5]=16 + f7[4]=19 + f6[3]=16 =>51
+k=6: f8[6]=1 + f7[5]=3 + f6[4]=6 =>10
+k=7: f8[7]=0 + f7[6]=0 + f6[5]=0 =>0
+k=8: f8[8]=0 + f7[7]=0 + f6[6]=0 =>0
+k=9: f8[9]=0 + f7[8]=0 + f6[7]=0 =>0
+Thus f9: [1,9,36,77,90,51,10,0,0,0] total=274 matches.
+
+n=10:
+k=0: f9[0]=1 + f8[-1]=0 + f7[-2]=0 =>1
+k=1: f9[1]=9 + f8[0]=1 + f7[-1]=0 =>10
+k=2: f9[2]=36 + f8[1]=8 + f7[0]=1 =>45
+k=3: f9[3]=77 + f8[2]=28 + f7[1]=7 =>112
+k=4: f9[4]=90 + f8[3]=50 + f7[2]=21 =>161
+k=5: f9[5]=51 + f8[4]=45 + f7[3]=30 =>126
+k=6: f9[6]=10 + f8[5]=16 + f7[4]=19 =>45
+k=7: f9[7]=0 + f8[6]=1 + f7[5]=3 =>4
+k=8: f9[8]=0 + f8[7]=0 + f7[6]=0 =>0
+k=9: f9[9]=0 + f8[8]=0 + f7[7]=0 =>0
+k=10: f9[10]=0 + f8[9]=0 + f7[8]=0 =>0
+Thus f10: [1,10,45,112,161,126,45,4,0,0,0] total=504 matches.
+
+n=11:
+k=0: f10[0]=1 + f9[-1]=0 + f8[-2]=0 =>1
+k=1: f10[1]=10 + f9[0]=1 + f8[-1]=0 =>11
+k=2: f10[2]=45 + f9[1]=9 + f8[0]=1 =>55
+k=3: f10[3]=112 + f9[2]=36 + f8[1]=8 =>156
+k=4: f10[4]=161 + f9[3]=77 + f8[2]=28 =>266
+k=5: f10[5]=126 + f9[4]=90 + f8[3]=50 =>266
+k=6: f10[6]=45 + f9[5]=51 + f8[4]=45 =>141
+k=7: f10[7]=4 + f9[6]=10 + f8[5]=16 =>30
+k=8: f10[8]=0 + f9[7]=0 + f8[6]=1 =>1
+k=9: f10[9]=0 + f9[8]=0 + f8[7]=0 =>0
+k=10: f10[10]=0 + f9[9]=0 + f8[8]=0 =>0
+k=11: f10[11]=0 + f9[10]=0 + f8[9]=0 =>0
+Thus f11: [1,11,55,156,266,266,141,30,1,0,0,0] total=927 matches.
+
+n=12:
+k=0: f11[0]=1 + f10[-1]=0 + f9[-2]=0 =>1
+k=1: f11[1]=11 + f10[0]=1 + f9[-1]=0 =>12
+k=2: f11[2]=55 + f10[1]=10 + f9[0]=1 =>66
+k=3: f11[3]=156 + f10[2]=45 + f9[1]=9 =>210
+k=4: f11[4]=266 + f10[3]=112 + f9[2]=36 =>414
+k=5: f11[5]=266 + f10[4]=161 + f9[3]=77 =>504
+k=6: f11[6]=141 + f10[5]=126 + f9[4]=90 =>318
+k=7: f11[7]=30 + f10[6]=45 + f9[5]=51 =>126
+k=8: f11[8]=1 + f10[7]=4 + f9[6]=10 =>15
+k=9: f11[9]=0 + f10[8]=0 + f9[7]=0 =>0
+k=10: f11[10]=0 + f10[9]=0 + f9[8]=0 =>0
+k=11: f11[11]=0 + f10[10]=0 + f9[9]=0 =>0
+k=12: f11[12]=0 + f10[11]=0 + f9[10]=0 =>0
+Thus f12: [1,12,66,210,414,504,318,126,15,0,0,0,0] total=1705 matches.
+
+n=13:
+k=0: f12[0]=1 + f11[-1]=0 + f10[-2]=0 =>1
+k=1: f12[1]=12 + f11[0]=1 + f10[-1]=0 =>13
+k=2: f12[2]=66 + f11[1]=11 + f10[0]=1 =>78
+k=3: f12[3]=210 + f11[2]=55 + f10[1]=10 =>275
+k=4: f12[4]=414 + f11[3]=156 + f10[2]=45 =>615
+k=5: f12[5]=504 + f11[4]=266 + f10[3]=112 =>882
+k=6: f12[6]=318 + f11[5]=266 + f10[4]=161 =>745
+k=7: f12[7]=126 + f11[6]=141 + f10[5]=126 =>393
+k=8: f12[8]=15 + f11[7]=30 + f10[6]=45 =>90
+k=9: f12[9]=0 + f11[8]=1 + f10[7]=4 =>5
+k=10: f12[10]=0 + f11[9]=0 + f10[8]=0 =>0
+k=11: f12[11]=0 + f11[10]=0 + f10[9]=0 =>0
+k=12: f12[12]=0 + f11[11]=0 + f10[10]=0 =>0
+k=13: f12[13]=0 + f11[12]=0 + f10[11]=0 =>0
+Thus f13: [1,13,78,275,615,882,745,393,90,5,0,0,0,0,0] total=3097? Let's sum: 1+13=14; +78=92; +275=367; +615=982; +882=1864; +745=2609; +393=3002; +90=3092; +5=3097. Yes total=3097. But tribonacci total for n=13 should be 3136. So discrepancy of 39. So recurrence is not giving correct total for n=13. Let's check tribonacci again: a_n = number of binary strings length n with no 111. We have a_0=1, a_1=2, a_2=4, a_3=7, a_4=13, a_5=24, a_6=44, a_7=81, a_8=149, a_9=274, a_10=504, a_11=927, a_12=1705, a_13=3136. Let's verify a_13 using recurrence a_n = a_{n-1}+a_{n-2}+a_{n-3}. a_13 = a_12 + a_11 + a_10 = 1705+927+504 = 3136. Yes.
+
+Our f13 total from recurrence gave 3097, which is 39 less. So our recurrence for f[n][k] is missing some strings? Let's test for n=13,k=0..13, maybe we missed some distributions.
+
+Let's test a specific case: n=13,k=0 (all zeros) should be 1, we have 1. k=1: number of strings with exactly one 1 and no 111: just place a single 1 anywhere, 13 ways. We have 13. k=2: number of strings with exactly two 1's and no 111: any placement of two 1's is fine unless they are adjacent? Actually two 1's adjacent is allowed (since no three). So all C(13,2)=78 are allowed. We have 78. k=3: number of strings with exactly three 1's and no 111: total C(13,3)=286 minus those that have three consecutive 1's. How many have three consecutive 1's? Count of positions where a block of three consecutive ones occurs, possibly overlapping. For n=13, number of strings with at least one run of three consecutive ones. Inclusion-exclusion might be needed. But we can compute allowed = total - forbidden. Forbidden count? Let's compute number of strings length13 with exactly three 1's that contain "111". Since we have exactly three 1's, the only way to have "111" is if the three 1's are consecutive. So forbidden strings are those where the three 1's occupy three consecutive positions. Number of such strings: there are (13-2)=11 possible starting positions for a block of three consecutive ones (positions 1-3,2-4,...,11-13). Each such block uses exactly three 1's, and the rest zeros. So there are 11 forbidden strings. So allowed = C(13,3)-11 = 286-11=275. Our f13[3]=275 matches. Good.
+
+k=4: number of strings with exactly four 1's and no 111. Total C(13,4)=715. Forbidden are those strings that contain at least one occurrence of three consecutive 1's. With four 1's, you could have a block of three consecutive ones and an extra 1 somewhere else (could be adjacent making a block of four, which also contains three consecutive). We need to count those with no three consecutive. Let's compute via recurrence or complementary counting to verify f13[4]=615. Let's compute allowed via inclusion-exclusion or direct formula? We can compute number of compositions of 4 ones into blocks of size 1 or 2 with no block >=3. As we derived earlier, number should be sum over b (number of doubles) of C(r, b) * C(n - k + 1, r) where r = k - b. Let's compute that for n=13,k=4.
+
+n=13,k=4 => n-k+1=10.
+
+b can be 0,1,2 (since floor(4/2)=2).
+
+b=0: a=4, r=4, term = C(4,0)*C(10,4)=1*210=210.
+b=1: a=2, r=3, term = C(3,1)*C(10,3)=3*120=360.
+b=2: a=0, r=2, term = C(2,2)*C(10,2)=1*45=45.
+Sum=210+360+45=615. So f13[4]=615 matches our recurrence.
+
+k=5: n=13,k=5 => n-k+1=9. b=0..2 (floor5/2=2).
+b=0: a=5, r=5, term = C(5,0)*C(9,5)=1*126=126.
+b=1: a=3, r=4, term = C(4,1)*C(9,4)=4*126=504.
+b=2: a=1, r=3, term = C(3,2)*C(9,3)=3*84=252.
+Sum=126+504+252=882. matches f13[5]=882.
+
+k=6: n=13,k=6 => n-k+1=8. b=0..3.
+b=0: a=6, r=6, term = C(6,0)*C(8,6)=1*28=28.
+b=1: a=4, r=5, term = C(5,1)*C(8,5)=5*56=280.
+b=2: a=2, r=4, term = C(4,2)*C(8,4)=6*70=420.
+b=3: a=0, r=3, term = C(3,3)*C(8,3)=1*56=56.
+Sum=28+280+420+56=784? Wait 28+280=308; +420=728; +56=784. But our f13[6]=745. So discrepancy! Let's compute again carefully.
+
+Wait n=13,k=6 => n-k+1 = 13-6+1 = 8. Yes.
+
+Now compute terms:
+
+b=0: a=6, r = a+b =6. Number of ways to order blocks: C(r, b) = C(6,0)=1. Number of ways to place zeros: C(n - k + 1, r) = C(8,6)=C(8,2)=28. So term0=28.
+
+b=1: a=4, r=5. C(5,1)=5. C(8,5)=C(8,3)=56. term1=5*56=280.
+
+b=2: a=2, r=4. C(4,2)=6. C(8,4)=70. term2=6*70=420.
+
+b=3: a=0, r=3. C(3,3)=1. C(8,3)=56. term3=1*56=56.
+
+Sum=28+280+420+56=784.
+
+But recurrence gave f13[6]=745. So which is correct? Let's compute manually perhaps for n=13,k=6 to verify.
+
+We can compute total strings length13 with exactly 6 ones, no "111". Let's attempt to compute via complementary counting or known numbers.
+
+We can also compute using DP or recurrence we trust up to n=12, but we suspect recurrence may be failing for higher n? But we verified recurrence up to n=12 matched DP and known totals. For n=13, we got discrepancy in total (3097 vs 3136). So recurrence fails at n=13. Let's test the recurrence for n=13,k=6 using another method: maybe we can compute f13[6] via DP using state method but ensure correctness. Let's recompute f13[6] using DP with states but carefully.
+
+We can compute f[n][k] via DP we were doing earlier, but we trust that DP up to n=12 was correct. Let's extend DP from n=12 to n=13 using the transition formulas we used earlier, but ensure we do it correctly.
+
+We have f12 totals per k: we have f12[k] as above. But we also need the split by trailing run length to compute next step. However, we can compute f13[6] directly using recurrence f13[6] = f12[6] + f11[5] + f10[4]. We have f12[6]=318, f11[5]=266, f10[4]=161. Sum = 318+266+161=745. That's what recurrence gave. So if recurrence is wrong, then either f12[6], f11[5], f10[4] are wrong, or the recurrence formula itself is wrong.
+
+We have verified f12[6]=318 from DP and matches tribonacci-based? Let's check f12[6] via combinatorial formula: n=12,k=6 => n-k+1=7. b from 0 to 3.
+
+b=0: a=6, r=6, term = C(6,0)*C(7,6)=1*7=7.
+b=1: a=4, r=5, term = C(5,1)*C(7,5)=5*21=105.
+b=2: a=2, r=4, term = C(4,2)*C(7,4)=6*35=210.
+b=3: a=0, r=3, term = C(3,3)*C(7,3)=1*35=35.
+Sum=7+105+210+35=357. Wait that gives 357, not 318. Something off: Let's compute correctly: n=12,k=6 => n-k+1 = 12-6+1 = 7. Yes.
+
+Now compute terms:
+
+b=0: a=6, r=6. C(r,b)=C(6,0)=1. C(n-k+1, r)=C(7,6)=7. term=7.
+b=1: a=4, r=5. C(5,1)=5. C(7,5)=C(7,2)=21. term=5*21=105.
+b=2: a=2, r=4. C(4,2)=6. C(7,4)=C(7,3)=35. term=6*35=210.
+b=3: a=0, r=3. C(3,3)=1. C(7,3)=35. term=35.
+Sum=7+105+210+35=357.
+
+But our f12[6] from DP and recurrence gave 318. So which is right? Let's check known values: total strings length12 with no "111" is 1705. We can compute distribution of ones via known combinatorial numbers? Let's compute f12[6] using another method: maybe we can compute via generating function or known triangle.
+
+We can compute f12[6] by summing over b as we did, but we must ensure formula is correct. Let's test formula for n=12,k=6 using small brute force reasoning? Maybe we can compute manually for small n to verify formula.
+
+Let's test formula for n=5,k=2 we did earlier and it worked. For n=5,k=3 worked. For n=5,k=4 worked. For n=6,k=3? Let's test n=6,k=3: total strings length6 with exactly 3 ones, no "111". Total C(6,3)=20. Forbidden are those with "111". With exactly 3 ones, forbidden if the three ones are consecutive. Number of such strings: positions of block of three consecutive ones: starting positions 1-4 => 4 strings (111000,011100,001110,000111). So allowed =20-4=16. Our formula: n=6,k=3 => n-k+1=4. b from 0 to1 (floor3/2=1).
+b=0: a=3, r=3, term = C(3,0)*C(4,3)=1*4=4.
+b=1: a=1, r=2, term = C(2,1)*C(4,2)=2*6=12.
+Sum=4+12=16. matches.
+
+Now test n=6,k=4: total C(6,4)=15. Forbidden strings with exactly 4 ones and containing "111". Let's compute allowed via formula: n=6,k=4 => n-k+1=3. b from 0 to2.
+b=0: a=4, r=4, term = C(4,0)*C(3,4)=0.
+b=1: a=2, r=3, term = C(3,1)*C(3,3)=3*1=3.
+b=2: a=0, r=2, term = C(2,2)*C(3,2)=1*3=3.
+Sum=0+3+3=6. Let's verify by enumeration? Length6, 4 ones => 2 zeros. Strings with no "111". Let's list maybe: we can think of placing zeros to break ones. With 4 ones, max run length allowed is 2. So we need to arrange 4 ones into blocks of size 1 or 2, separated by at least one zero. Number of blocks r = a+b where a+2b=4. Possibilities: (a,b) = (4,0) => r=4 blocks of size1; need at least 3 zeros to separate 4 blocks (since internal gaps need at least 1 zero each). But we have only 2 zeros total, so impossible. (a,b)=(2,1): a=2 singles, b=1 double => total ones=2+2=4, r=3 blocks. Need at least r-1=2 zeros internal. We have exactly 2 zeros, so they must go exactly in the two internal gaps, leaving zero zeros for ends. Number of ways to arrange blocks: we have 3 blocks, choose which is the double: C(3,1)=3. Zeros distribution: internal gaps must get at least 1 zero each; we have exactly 2 zeros, so they must be exactly 1 in each internal gap; ends get 0. So total =3. (a,b)=(0,2): a=0, b=2 doubles => total ones=4, r=2 blocks. Need at least r-1=1 zero internal. We have 2 zeros, so we have 1 zero required internal, and extra 1 zero can go anywhere in the 3 gaps (before first, between, after last). Number of ways to arrange blocks: only one way (both doubles). Number of ways to distribute 2 zeros into 3 gaps with the condition that the internal gap gets at least 1: Let x0,x1,x2 >=0, with x1>=1 (internal). Let y1=x1-1>=0. Then x0+y1+x2 = total zeros -1 = 2-1=1. Number of nonnegative solutions to x0+y1+x2=1 is C(1+3-1,3-1)=C(3,2)=3. So total =1*3=3. Sum=3+3=6. matches formula.
+
+Thus formula works for n=6,k=4.
+
+Now test n=12,k=6 via formula gave 357. Let's test via another method: maybe we can compute f12[6] using recurrence from known values? We have f12[6] from earlier DP gave 318. Let's check if 318 is plausible by computing total strings length12 with exactly 6 ones and no "111". Total C(12,6)=924. So forbidden would be 924-318=606. Does that seem plausible? Let's compute forbidden count maybe via inclusion-exclusion? Hard to guess.
+
+Let's test small n=12,k=6 via alternative combinatorial reasoning: number of ways to place 6 ones in 12 positions with no three consecutive. Use the block method: Decompose 6 ones into blocks of size 1 or 2. Let b = number of doubles, a = number of singles, with a+2b=6. Then r = a+b = 6 - b. Need to place r blocks into the line with at least one zero between blocks. Total zeros = 12-6=6. We need to distribute zeros into r+1 gaps (before, between, after) with internal gaps >=1. Let y0,...,yr >=0, with y_i for internal gaps (i=1..r-1) representing extra zeros beyond the mandatory 1. Then total zeros = (sum y_i) + (r-1). So sum y_i = Z - (r-1) = 6 - (r-1) = 7 - r. Since r = 6 - b, sum y_i = 7 - (6 - b) = 1 + b. Number of nonnegative solutions for y_i across r+1 variables is C((sum y_i)+(r+1)-1, (r+1)-1) = C((1+b)+(r+1)-1, r) = C(1+b+r, r). Wait compute: sum y_i = S = 1+b. Number of variables = r+1. Number of solutions = C(S + (r+1) - 1, (r+1)-1) = C(S + r, r) = C(1+b + r, r). Since r = 6-b, then S+r = (1+b)+(6-b)=7. So number of zero distributions = C(7, r) = C(7, 6-b). Meanwhile, number of ways to order blocks (choose which blocks are doubles) = C(r, b). So total = C(r, b) * C(7, 6-b). Since r = 6-b, we have C(6-b, b) * C(7, 6-b). Note that C(7,6-b) = C(7, b+1) because 7-(6-b)=1+b. So term = C(6-b, b) * C(7, b+1). This matches our earlier formula with n-k+1 = 7? Wait n=12,k=6 => n-k+1=7. And r = k - b = 6-b. So term = C(r, b) * C(n-k+1, r) = C(6-b, b) * C(7, 6-b). Yes same.
+
+Now compute for b=0..3:
+
+b=0: C(6,0)=1 * C(7,6)=C(7,1)=7 =>7
+b=1: C(5,1)=5 * C(7,5)=C(7,2)=21 =>105
+b=2: C(4,2)=6 * C(7,4)=C(7,3)=35 =>210
+b=3: C(3,3)=1 * C(7,3)=35 =>35
+Sum=357. So formula gives 357.
+
+Thus f12[6] should be 357, not 318. Our earlier DP gave 318, which is wrong. Let's verify f12[6] via another small check: maybe we can compute f12[6] using known values from tribonacci distribution? Let's compute total strings length12 with no "111" is 1705. We can compute distribution of ones via symmetry? Not symmetric because condition is not symmetric in ones and zeros? Actually condition is only on ones; zeros have no restriction. So distribution not symmetric.
+
+We can compute f12[6] by using recurrence from f11,f10,f9? Let's compute f12[6] using recurrence f12[6] = f11[6] + f10[5] + f9[4]. We have f11[6]=141, f10[5]=126, f9[4]=90. Sum=141+126+90=357. Ah! So f12[6] should be 357, not 318. Indeed we previously had f11[6]=141, f10[5]=126, f9[4]=90 sum=357. But earlier we had f12[6]=318 from our DP. So our DP earlier had an error in f11[6] or f10[5] or f9[4]? Let's check those values.
+
+We have f9[4]=90 (from f9: [1,9,36,77,90,51,10,0,...]) correct.
+f10[5]=126 (from f10: [1,10,45,112,161,126,45,4,0,...]) correct.
+f11[6]=141 (from f11: [1,11,55,156,266,266,141,30,1,0,...]) correct.
+Sum=141+126+90=357. So f12[6]=357.
+
+Thus our earlier f12[6]=318 was wrong. Where did we get 318? In our f12 array we had [1,12,66,210,414,504,318,126,15,...]. That 318 is wrong; should be 357. Let's trace back: our f11 array we had as [1,11,55,156,266,266,141,30,1,0,...] which is correct. f10 array we had as [1,10,45,112,161,126,45,4,0,...] correct. f9 array we had as [1,9,36,77,90,51,10,0,...] correct. So recurrence for f12[6] should give 357. But we earlier computed f12[6] as 318. Let's see how we got 318: we had f12[6] = f11[6] + f10[5] + f9[4] = 141+126+90=357, not 318. So maybe we mis-added: 141+126=267; +90=357. So 318 is off by 39. Interesting, 318 appears as f12[6] in our earlier DP, and also f13[6] we had as 745? Let's see: f13[6] we computed as f12[6] + f11[5] + f10[4]. If f12[6] were 357, then f13[6] = 357 + f11[5] + f10[4]. f11[5]=266, f10[4]=161 => sum=357+266+161=784. That matches the block method we computed for n=13,k=6 gave 784. But our earlier f13[6] was 745, which is 357+266+161? Wait 357+266+161=784, but we had 745. So our f13[6] was off by 39 as well (784-745=39). So the error of 39 propagated.
+
+Thus the root error is in f12[6] we had 318 instead of 357. Let's see where that came from: In our DP computation for f12 we had f12[6] = 318. How did we get that? We had f12 from earlier DP step: after pos11 we computed pos12 arrays and summed to get f12 totals. Let's recalc that step to see where we went wrong.
+
+We had pos11 arrays:
+A0_11: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1_11: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2_11: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+We then computed pos12 arrays via transition:
+
+B0_12[ones] = sum A0_11[ones] + A1_11[ones] + A2_11[ones].
+B1_12[ones] = A0_11[ones-1].
+B2_12[ones] = A1_11[ones-1].
+
+Let's recompute these sums carefully for each ones to get correct f12 totals.
+
+We'll compute A0_11, A1_11, A2_11 values for indices 0..12.
+
+A0_11: index:0:1,1:10,2:45,3:112,4:161,5:126,6:45,7:4,8:0,9:0,10:0,11:0,12:0.
+A1_11: 0:0,1:1,2:9,3:36,4:77,5:90,6:51,7:10,8:0,9:0,10:0,11:0,12:0.
+A2_11: 0:0,1:0,2:1,3:8,4:28,5:50,6:45,7:16,8:1,9:0,10:0,11:0,12:0.
+
+Now compute B0_12[ones] = sum:
+
+ones0: A0[0]=1 + A1[0]=0 + A2[0]=0 =1
+ones1: A0[1]=10 + A1[1]=1 + A2[1]=0 =11
+ones2: A0[2]=45 + A1[2]=9 + A2[2]=1 =55
+ones3: A0[3]=112 + A1[3]=36 + A2[3]=8 =156
+ones4: A0[4]=161 + A1[4]=77 + A2[4]=28 =266
+ones5: A0[5]=126 + A1[5]=90 + A2[5]=50 =266
+ones6: A0[6]=45 + A1[6]=51 + A2[6]=45 =141? Wait 45+51=96; +45=141. Yes.
+ones7: A0[7]=4 + A1[7]=10 + A2[7]=16 =30
+ones8: A0[8]=0 + A1[8]=0 + A2[8]=1 =1
+ones9: A0[9]=0 + A1[9]=0 + A2[9]=0 =0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+
+Thus B0_12 = [1,11,55,156,266,266,141,30,1,0,0,0,0]. This matches our earlier B0 for pos12? We had earlier B0 for pos12 as [1,11,55,156,266,266,141,30,1,0,0,0,0] yes.
+
+Now B1_12[ones] = A0_11[ones-1]:
+
+ones1: A0[0]=1
+ones2: A0[1]=10
+ones3: A0[2]=45
+ones4: A0[3]=112
+ones5: A0[4]=161
+ones6: A0[5]=126
+ones7: A0[6]=45
+ones8: A0[7]=4
+ones9: A0[8]=0
+ones10: A0[9]=0
+ones11: A0[10]=0
+ones12: A0[11]=0
+
+Thus B1_12 = [0,1,10,45,112,161,126,45,4,0,0,0,0].
+
+Now B2_12[ones] = A1_11[ones-1]:
+
+ones1: A1[0]=0
+ones2: A1[1]=1
+ones3: A1[2]=9
+ones4: A1[3]=36
+ones5: A1[4]=77
+ones6: A1[5]=90
+ones7: A1[6]=51
+ones8: A1[7]=10
+ones9: A1[8]=0
+ones10: A1[9]=0
+ones11: A1[10]=0
+ones12: A1[11]=0
+
+Thus B2_12 = [0,0,1,9,36,77,90,51,10,0,0,0,0].
+
+Now sum to get f12 totals:
+
+k0:1+0+0=1
+k1:11+1+0=12
+k2:55+10+1=66
+k3:156+45+9=210
+k4:266+112+28=406? Wait A0[4]=266, A1[4]=112, A2[4]=28 => sum=266+112+28=406. But earlier we had 414. Let's compute: 266+112=378; +28=406. However we expected 414 from earlier correct value. Let's check A2[4] we have as 28? From A2_11: index4 = 28? Yes A2_11[4]=28. So sum=266+112+28=406.
+
+But earlier we had f12[4]=414 from correct distribution. Let's verify f12[4] via block method: n=12,k=4 => n-k+1=9. b from 0 to2.
+b=0: a=4, r=4, term = C(4,0)*C(9,4)=1*126=126.
+b=1: a=2, r=3, term = C(3,1)*C(9,3)=3*84=252.
+b=2: a=0, r=2, term = C(2,2)*C(9,2)=1*36=36.
+Sum=126+252+36=414. So f12[4]=414.
+
+Our DP sum gave 406, off by 8. Let's check our A0_11[4], A1_11[4], A2_11[4] values: A0_11[4]=161, A1_11[4]=77, A2_11[4]=28. Sum=161+77+28=266. Wait that's for ones=4? Actually B0_12[4] we computed as sum of A0_11[4]+A1_11[4]+A2_11[4] = 161+77+28=266. That's the number of strings length12 ending with a 0 and having 4 ones? Wait B0_12 is A0 for pos12 (strings ending with 0). So B0_12[4] should be number of length12 strings with 4 ones ending with 0. Then B1_12[4] = A0_11[3] = 112? Actually B1_12[4] = A0_11[3] = 112 (strings ending with a single 1). B2_12[4] = A1_11[3] = 36 (strings ending with two 1's). So total f12[4] = B0_12[4] + B1_12[4] + B2_12[4] = 266 + 112 + 36 = 414. Yes! I mistakenly used B0_12[4] as 266, B1_12[4] as 112, B2_12[4] as 36, sum=414. But earlier I incorrectly added A2[4] as 28? Wait B2_12[4] we computed as A1_11[3] = 36, not 28. Let's check: A1_11[3] = 36? From A1_11: index3 = 36? Yes A1_11: [0,1,9,36,77,90,51,10,0,...] so index3=36. Good. So B2_12[4]=36. So sum=266+112+36=414. My earlier miscalculation used A2[4]=28 incorrectly; but B2 uses A1[ones-1], not A2. So the sum is correct.
+
+Now for k=6: B0_12[6] = A0_11[6]+A1_11[6]+A2_11[6] = 45+51+45 = 141. B1_12[6] = A0_11[5] = 126. B2_12[6] = A1_11[5] = 90. Sum = 141+126+90 = 357. Good! So f12[6]=357, not 318. In our earlier DP we had B0_12[6]=141, B1_12[6]=126, B2_12[6]=90? Wait we had B0_12[6]=141 (yes), B1_12[6]=126 (yes), B2_12[6]=90? Let's check: earlier we had B2_12[6] =? In our earlier DP after pos11 we had A2 for pos12 as [0,0,1,9,36,77,90,51,10,0,...]. So B2_12[6] = 90? Actually index6 = 90. Yes. So sum=141+126+90=357. But earlier we wrote f12[6]=318. That was a mistake in our earlier summation where we mistakenly used B0[6]=141, B1[6]=126, B2[6]=? we had 51? Let's see: In our earlier DP after pos11 we had A2 for pos12 as [0,0,1,9,36,77,90,51,10,0,...]? Wait we had A2: [0,0,1,9,36,77,90,51,10,0,...] Actually we had A2[6]=90, A2[7]=51, A2[8]=10. So B2_12[6]=90. So sum should be 357. But earlier we wrote f12[6]=318, which would correspond to B0=141, B1=126, B2=51? That would be if we mistakenly took B2[6]=51 (which is A2[6]? Actually A2[6]=90, not 51). So we made an error in copying A2 values. Let's check our earlier DP step after pos11: we had A2: [0,0,1,8,28,50,45,16,1,0,0,0,0]? That was from pos11? Wait we need to track.
+
+Let's re-evaluate our DP steps from the beginning to see where the error crept in. It seems we made a mistake in computing A2 for pos12 earlier. Let's reconstruct from pos11 correctly and then compute pos12, pos13, pos14, pos15, pos16 to get correct f16[8].
+
+We have correct pos11 arrays from recurrence (or we can trust recurrence up to n=11). Let's list pos11 arrays accurately:
+
+From recurrence we have f11 totals, but we need the split by trailing run. We can compute them via DP or we can derive from f11 totals and maybe known splits? But we can compute pos11 arrays using recurrence for the split as well, but maybe easier: we can compute pos12 arrays directly from pos11 using transition, but we need pos11 arrays correct.
+
+We have pos11 totals: f11[0..11] = [1,11,55,156,266,266,141,30,1,0,0,0]. We need to find A0_11, A1_11, A2_11 such that they sum to these totals and satisfy the transition relations from pos10.
+
+But we can compute pos11 arrays from pos10 arrays using transition, which we trust if pos10 arrays are correct. Let's verify pos10 arrays from recurrence: we have f10 totals: [1,10,45,112,161,126,45,4,0,0,0]. We can compute pos10 arrays via transition from pos9, which we trust if pos9 arrays are correct. We have verified pos9 totals match recurrence and we can compute pos9 arrays from pos8 etc. Since we verified up to n=12 totals via recurrence, we can trust the split arrays if we compute them correctly via transition from a correct base. Let's start from a known correct base: n=0 arrays: A0_0[0]=1, others 0; A1_0 all 0; A2_0 all 0. Then we can compute step by step using transition formulas, which we believe are correct. If we do that carefully, we should get correct arrays for all n. Our earlier DP up to pos11 seemed to match the totals we verified (we checked pos11 totals matched recurrence). So pos11 arrays we had earlier were:
+
+A0_11: [1,10,45,112,161,126,45,4,0,0,0,0]
+A1_11: [0,1,9,36,77,90,51,10,0,0,0,0]
+A2_11: [0,0,1,8,28,50,45,16,1,0,0,0]
+
+Let's verify that these sum to f11 totals:
+
+Sum per k:
+k0:1+0+0=1
+k1:10+1+0=11
+k2:45+9+1=55
+k3:112+36+8=156
+k4:161+77+28=266
+k5:126+90+50=266
+k6:45+51+45=141
+k7:4+10+16=30
+k8:0+0+1=1
+k9:0+0+0=0
+k10:0+0+0=0
+k11:0+0+0=0
+
+Yes matches f11 totals. So pos11 arrays are correct.
+
+Now we computed pos12 arrays from these and got:
+
+A0_12: B0 = [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1_12: B1 = [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2_12: B2 = [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Let's verify these sum to f12 totals we expect from recurrence: we expect f12 totals: [1,12,66,210,414,504,357,126,15,0,0,0,0]? Wait we need to compute f12 totals correctly via recurrence: we have f12[0]=1, f12[1]=12, f12[2]=66, f12[3]=210, f12[4]=414, f12[5]=504, f12[6]=357, f12[7]=126, f12[8]=15, f12[9]=0,... Let's verify using block method or recurrence.
+
+We can compute f12 totals from recurrence: f12[k] = f11[k] + f10[k-1] + f9[k-2].
+
+We have f11: [1,11,55,156,266,266,141,30,1,0,0,0]
+f10: [1,10,45,112,161,126,45,4,0,0,0]
+f9: [1,9,36,77,90,51,10,0,0,0]
+
+Compute f12:
+
+k=0:1+0+0=1
+k=1:11+1+0=12
+k=2:55+10+1=66
+k=3:156+45+9=210
+k=4:266+112+36=414
+k=5:266+161+50=477? Wait 266+161=427; +50=477. But earlier we thought f12[5]=504. Let's compute carefully: f12[5] = f11[5] + f10[4] + f9[3] = 266 + 161 + 77 = 504? Actually f9[3]=77? f9: index3 = 77? Yes f9[3]=77. So 266+161=427; +77=504. Good.
+
+k=6: f11[6]=141 + f10[5]=126 + f9[4]=90 = 141+126=267; +90=357. Yes.
+
+k=7: f11[7]=30 + f10[6]=45 + f9[5]=51 = 30+45=75; +51=126.
+
+k=8: f11[8]=1 + f10[7]=4 + f9[6]=10 = 1+4=5; +10=15.
+
+k=9: f11[9]=0 + f10[8]=0 + f9[7]=0 =0.
+
+Thus f12 totals: [1,12,66,210,414,504,357,126,15,0,0,0,0]. Good.
+
+Now let's sum our pos12 arrays to see if they match these totals.
+
+From our computed pos12 arrays:
+
+A0_12: [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1_12: [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2_12: [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Now sum per k:
+
+k0:1+0+0=1
+k1:11+1+0=12
+k2:55+10+1=66
+k3:156+45+9=210
+k4:266+112+28=406? Wait A0[4]=266, A1[4]=112, A2[4]=28? Actually A2_12[4] = 36? Let's check: A2_12 array: index0:0,1:0,2:1,3:9,4:36,5:77,6:90,7:51,8:10,9:0,10:0,11:0,12:0. So A2[4]=36, not 28. I mistakenly used 28 earlier. Let's correct: A2[4]=36. So sum for k4: 266+112+36=414. Good.
+
+k5: A0[5]=266, A1[5]=161, A2[5]=77 => sum=266+161+77=504. Good.
+k6: A0[6]=141, A1[6]=126, A2[6]=90 => sum=141+126+90=357. Good.
+k7: A0[7]=30, A1[7]=45, A2[7]=51 => sum=30+45+51=126. Good.
+k8: A0[8]=1, A1[8]=4, A2[8]=10 => sum=1+4+10=15. Good.
+k9:0+0+0=0
+k10:0+0+0=0
+k11:0+0+0=0
+k12:0+0+0=0
+
+Thus pos12 arrays are correct and give correct f12 totals.
+
+Now we earlier had an error in our pos12 arrays where we had A2[4]=28 instead of 36, leading to wrong totals. That error propagated.
+
+Thus we need to recompute from pos12 onward correctly.
+
+We have correct pos12 arrays as above.
+
+Now compute pos13 arrays using transition from pos12.
+
+We have:
+
+A0_12 = [1,11,55,156,266,266,141,30,1,0,0,0,0]
+A1_12 = [0,1,10,45,112,161,126,45,4,0,0,0,0]
+A2_12 = [0,0,1,9,36,77,90,51,10,0,0,0,0]
+
+Now compute pos13:
+
+B0_13[ones] = sum of A0_12[ones] + A1_12[ones] + A2_12[ones].
+
+B1_13[ones] = A0_12[ones-1].
+
+B2_13[ones] = A1_12[ones-1].
+
+Let's compute for ones 0..13.
+
+We'll compute each:
+
+First, list A0_12, A1_12, A2_12 values for indices 0..13 (beyond 12 are 0).
+
+A0_12:
+0:1
+1:11
+2:55
+3:156
+4:266
+5:266
+6:141
+7:30
+8:1
+9:0
+10:0
+11:0
+12:0
+13:0
+
+A1_12:
+0:0
+1:1
+2:10
+3:45
+4:112
+5:161
+6:126
+7:45
+8:4
+9:0
+10:0
+11:0
+12:0
+13:0
+
+A2_12:
+0:0
+1:0
+2:1
+3:9
+4:36
+5:77
+6:90
+7:51
+8:10
+9:0
+10:0
+11:0
+12:0
+13:0
+
+Now compute B0_13:
+
+ones0:1+0+0=1
+ones1:11+1+0=12
+ones2:55+10+1=66
+ones3:156+45+9=210
+ones4:266+112+36=414
+ones5:266+161+77=504
+ones6:141+126+90=357
+ones7:30+45+51=126
+ones8:1+4+10=15
+ones9:0+0+0=0
+ones10:0+0+0=0
+ones11:0+0+0=0
+ones12:0+0+0=0
+ones13:0+0+0=0
+
+Thus B0_13 = [1,12,66,210,414,504,357,126,15,0,0,0,0,0,0].
+
+Now B1_13[ones] = A0_12[ones-1]:
+
+ones1: A0_12[0]=1
+ones2: A0_12[1]=11
+ones3: A0_12[2]=55
+ones4: A0_12[3]=156
+ones5: A0_12[4]=266
+ones6: A0_12[5]=266
+ones7: A0_12[6]=141
+ones8: A0_12[7]=30
+ones9: A0_12[8]=1
+ones10: A0_12[9]=0
+ones11: A0_12[10]=0
+ones12: A0_12[11]=0
+ones13: A0_12[12]=0
+
+Thus B1_13 = [0,1,11,55,156,266,266,141,30,1,0,0,0,0,0].
+
+Now B2_13[ones] = A1_12[ones-1]:
+
+ones1: A1_12[0]=0
+ones2: A1_12[1]=1
+ones3: A1_12[2]=10
+ones4: A1_12[3]=45
+ones5: A1_12[4]=112
+ones6: A1_12[5]=161
+ones7: A1_12[6]=126
+ones8: A1_12[7]=45
+ones9: A1_12[8]=4
+ones10: A1_12[9]=0
+ones11: A1_12[10]=0
+ones12: A1_12[11]=0
+ones13: A1_12[12]=0
+
+Thus B2_13 = [0,0,1,10,45,112,161,126,45,4,0,0,0,0,0].
+
+Now sum to get f13 totals:
+
+k0:1+0+0=1
+k1:12+1+0=13
+k2:66+11+1=78
+k3:210+55+10=275
+k4:414+156+45=615
+k5:504+266+112=882
+k6:357+266+126=749? Wait 357+266=623; +126=749.
+k7:126+141+45=312? Let's compute: 126+141=267; +45=312.
+k8:15+30+4=49
+k9:0+1+0=1
+k10:0+0+0=0
+k11:0+0+0=0
+k12:0+0+0=0
+k13:0+0+0=0
+
+Thus f13 totals: [1,13,78,275,615,882,749,312,49,1,0,0,0,0,0]. Let's verify against recurrence we computed earlier: we had f13[6]=745, f13[7]=393, f13[8]=90, f13[9]=5. Our new values are different: f13[6]=749, f13[7]=312, f13[8]=49, f13[9]=1. Something still off.
+
+But we expect f13 totals from recurrence to be [1,13,78,275,615,882,745,393,90,5,0,...]. Let's verify using recurrence again with correct f12,f11,f10.
+
+We have f12 totals: [1,12,66,210,414,504,357,126,15,0,0,0,0]
+f11 totals: [1,11,55,156,266,266,141,30,1,0,0,0]
+f10 totals: [1,10,45,112,161,126,45,4,0,0,0]
+
+Now compute f13[k] = f12[k] + f11[k-1] + f10[k-2].
+
+Let's recompute carefully for each k:
+
+k=0: f12[0]=1 + f11[-1]=0 + f10[-2]=0 =>1
+k=1: f12[1]=12 + f11[0]=1 + f10[-1]=0 =>13
+k=2: f12[2]=66 + f11[1]=11 + f10[0]=1 =>78
+k=3: f12[3]=210 + f11[2]=55 + f10[1]=10 =>275
+k=4: f12[4]=414 + f11[3]=156 + f10[2]=45 =>615
+k=5: f12[5]=504 + f11[4]=266 + f10[3]=112 =>504+266=770; +112=882.
+k=6: f12[6]=357 + f11[5]=266 + f10[4]=161 =>357+266=623; +161=784.
+k=7: f12[7]=126 + f11[6]=141 + f10[5]=126 =>126+141=267; +126=393.
+k=8: f12[8]=15 + f11[7]=30 + f10[6]=45 =>15+30=45; +45=90.
+k=9: f12[9]=0 + f11[8]=1 + f10[7]=4 =>0+1+4=5.
+k=10: f12[10]=0 + f11[9]=0 + f10[8]=0 =>0.
+k=11: f12[11]=0 + f11[10]=0 + f10[9]=0 =>0.
+k=12: f12[12]=0 + f11[11]=0 + f10[10]=0 =>0.
+k=13: f12[13]=0 + f11[12]=0 + f10[11]=0 =>0.
+
+Thus f13 totals: [1,13,78,275,615,882,784,393,90,5,0,0,0,0,0]. Wait we got f13[6]=784, not 745. Let's double-check f12[6]=357, f11[5]=266, f10[4]=161 => sum=357+266=623; +161=784. Yes.
+
+But earlier we had f13[6]=745 from our DP sum. So which is correct? Let's test via block method for n=13,k=6 we computed earlier gave 784. Let's recompute block method for n=13,k=6 to be sure.
+
+n=13,k=6 => n-k+1 = 8. b from 0 to 3.
+
+b=0: a=6, r=6, term = C(6,0)*C(8,6)=1*28=28.
+b=1: a=4, r=5, term = C(5,1)*C(8,5)=5*56=280.
+b=2: a=2, r=4, term = C(4,2)*C(8,4)=6*70=420.
+b=3: a=0, r=3, term = C(3,3)*C(8,3)=1*56=56.
+Sum=28+280+420+56=784. Yes.
+
+Thus f13[6]=784 is correct. So our recurrence gives 784, block method gives 784. Our DP sum gave 749, which is wrong. So our DP arrays for pos13 must be wrong. Let's see where we went wrong in computing pos13 arrays from pos12.
+
+We had A0_12, A1_12, A2_12 as above. Let's recompute B0_13, B1_13, B2_13 carefully, maybe we made an arithmetic mistake in summing.
+
+We'll recompute B0_13[ones] = A0_12[ones] + A1_12[ones] + A2_12[ones].
+
+Let's make a table with columns for ones, A0, A1, A2, sum.
+
+We'll list indices 0 to 13.
+
+I'll write A0, A1, A2 values:
+
+Index: A0, A1, A2
+0: 1, 0, 0
+1: 11, 1, 0
+2: 55, 10, 1
+3: 156, 45, 9
+4: 266, 112, 36
+5: 266, 161, 77
+6: 141, 126, 90
+7: 30, 45, 51
+8: 1, 4, 10
+9: 0, 0, 0
+10:0,0,0
+11:0,0,0
+12:0,0,0
+13:0,0,0
+
+Now compute sum per index:
+
+0:1+0+0=1
+1:11+1+0=12
+2:55+10+1=66
+3:156+45+9=210
+4:266+112+36=414
+5:266+161+77=504
+6:141+126+90=357
+7:30+45+51=126
+8:1+4+10=15
+9:0+0+0=0
+10:0+0+0=0
+11:0+0+0=0
+12:0+0+0=0
+13:0+0+0=0
+
+Thus B0_13 = [1,12,66,210,414,504,357,126,15,0,0,0,0,0,0]. This matches what we had.
+
+Now B1_13[ones] = A0_12[ones-1]. So we need A0_12 shifted right by 1.
+
+A0_12 values: index:0:1,1:11,2:55,3:156,4:266,5:266,6:141,7:30,8:1,9:0,10:0,11:0,12:0,13:0.
+
+Thus B1_13[ones] for ones=1..13:
+
+ones1: A0[0]=1
+2: A0[1]=11
+3: A0[2]=55
+4: A0[2]? Wait ones4 => A0[3]=156
+5: A0[4]=266
+6: A0[5]=266
+7: A0[6]=141
+8: A0[7]=30
+9: A0[8]=1
+10: A0[9]=0
+11: A0[10]=0
+12: A0[11]=0
+13: A0[12]=0
+
+Thus B1_13 = [0,1,11,55,156,266,266,141,30,1,0,0,0,0,0]. Good.
+
+Now B2_13[ones] = A1_12[ones-1]. A1_12 values: index:0:0,1:1,2:10,3:45,4:112,5:161,6:126,7:45,8:4,9:0,10:0,11:0,12:0,13:0.
+
+Thus B2_13:
+
+ones1: A1[0]=0
+2: A1[1]=1
+3: A1[2]=10
+4: A1[3]=45
+5: A1[4]=112
+6: A1[5]=161
+7: A1[6]=126
+8: A1[7]=45
+9: A1[8]=4
+10: A1[9]=0
+11: A1[10]=0
+12: A1[11]=0
+13: A1[12]=0
+
+Thus B2_13 = [0,0,1,10,45,112,161,126,45,4,0,0,0,0,0].
+
+Now sum B0+B1+B2 per index:
+
+Index0: B0=1, B1=0, B2=0 =>1
+1: B0=12, B1=1, B2=0 =>13
+2: B0=66, B1=11, B2=1 =>78
+3: B0=210, B1=55, B2=10 =>275
+4: B0=414, B1=156, B2=45 =>615
+5: B0=504, B1=266, B2=112 =>882
+6: B0=357, B1=266, B2=126 =>749? Wait 357+266=623; +126=749.
+7: B0=126, B1=266, B2=45 =>437? Actually 126+266=392; +45=437.
+8: B0=15, B1=30, B2=4 =>49
+9: B0=0, B1=1, B2=0 =>1
+10:0+0+0=0
+11:0+0+0=0
+12:0+0+0=0
+13:0+0+0=0
+
+Thus sums: [1,13,78,275,615,882,749,437,49,1,0,...]. This does not match the recurrence totals we expect: [1,13,78,275,615,882,784,393,90,5,...]. So discrepancies at k=6,7,8,9.
+
+Specifically:
+k6: we got 749 vs expected 784 (diff -35)
+k7: 437 vs 393 (diff +44)
+k8: 49 vs 90 (diff -41)
+k9: 1 vs 5 (diff -4)
+
+Something is off. Let's check our B1 and B2 values for these indices; maybe we mis-shifted.
+
+Recurrence: f[n][k] = f[n-1][k] + f[n-2][k-1] + f[n-3][k-2]. This recurrence is derived from considering first bits. It should be correct. Let's test it for n=13,k=6 using known values: f12[6]=357, f11[5]=266, f10[4]=161 => sum=784. So if our DP split method is correct, then the sum of A0_13[6]+A1_13[6]+A2_13[6] should equal 784. Our computed sum gave 749. So either our A0_13, A1_13, A2_13 are wrong, or the recurrence is wrong? But recurrence has been verified for n up to 12. Let's test recurrence for n=13,k=6 using another method: maybe we can compute f13[6] via DP using state method but starting from a known correct base and stepping forward carefully. Let's do that from n=0 up to n=13 using the transition formulas, but we need to ensure we don't make arithmetic mistakes. We'll do it systematically, maybe using a spreadsheet-like approach but manually with careful addition.
+
+We'll compute arrays for each n from 0 to 13, storing A0, A1, A2 as lists of length up to n+1 (or up to 8 maybe, but we need up to 8 for final, but we need up to maybe 13 for intermediate). We'll compute up to n=13, but we only need to track up to k=8 eventually, but to compute correctly we need to track all k because transitions use same k. However, we can limit to k up to 8 because higher k won't affect lower k? Actually as we saw, to compute f[n][k] for k≤8, we need A0,A1,A2 at previous n for indices up to k (for B0) and k-1 (for B1,B2). So if we only compute up to k=8 at each step, we might miss contributions from higher k? No, because B0[k] uses A0[k],A1[k],A2[k]; if we only have computed A0[k] etc for k≤8, we are fine for k≤8. B1[k] uses A0[k-1]; if k≤8, then k-1≤7, so we need A0 up to 7. B2[k] uses A1[k-1]; need A1 up to 7. So to compute f[n][k] for k≤8, we only need A0,A1,A2 for indices up to 8 at previous step? Actually B0[k] needs A0[k],A1[k],A2[k]; so for k=8 we need A0[8],A1[8],A2[8]. So we need to know A0,A1,A2 up to index 8 at previous step. B1[8] needs A0[7]; B2[8] needs A1[7]. So we need A0,A1,A2 up to index 8. So if we compute arrays for indices 0..8 at each step, we can correctly compute f[n][k] for k≤8. However, note that to compute A0_12[8] etc, we might need values from previous step at indices >8? Let's see: To compute A0_12[8] we need sum of A0_11[8]+A1_11[8]+A2_11[8]. Those are indices 8 at step 11. So we need A0_11[8],A1_11[8],A2_11[8]. To compute those, we would have needed step 10 values at indices 8, etc. So if we only keep up to index 8 at each step, we can compute correctly as long as we never need indices >8 to compute values ≤8 at the next step. Let's verify: To compute A0_n[k] for k≤8, we need A0_{n-1}[k], A1_{n-1}[k], A2_{n-1}[k]. So we need those arrays at step n-1 for indices up to 8. To compute A1_n[k] for k≤8, we need A0_{n-1}[k-1]; need indices up to 7. To compute A2_n[k] for k≤8, we need A1_{n-1}[k-1]; need indices up to 7. So indeed, if we maintain arrays for indices 0..8 at each step, we can compute next step's arrays for indices 0..8 correctly, without needing indices >8. Because the recursion only pulls from same or lower indices.
+
+Thus we can safely compute only up to k=8 at each step, and we should get correct f[n][k] for k≤8. Our earlier DP that gave f16[8]=2454 was based on keeping up to k=8? Let's check: we kept arrays up to k=16 actually, but we may have made arithmetic mistakes.
+
+Let's recompute from n=0 to n=16, but only track k=0..8, using the transition formulas, and verify at each step that the totals match recurrence for k≤8 (which we can compute independently via recurrence). We'll do this carefully.
+
+We'll create a table for each n, storing A0[n][k], A1[n][k], A2[n][k] for k=0..8. We'll compute iteratively.
+
+Initialize n=0:
+A0_0: [1,0,0,0,0,0,0,0,0] (indices 0..8)
+A1_0: [0,0,0,0,0,0,0,0,0]
+A2_0: [0,0,0,0,0,0,0,0,0]
+
+Now for each n from 0 to 15, compute n+1.
+
+We'll compute for n=0 to get n=1, etc.
+
+We'll need to compute sums for each k.
+
+Let's do step by step, maybe we can compute using a program-like approach but manually.
+
+I'll create a spreadsheet in text.
+
+We'll keep three rows: A0, A1, A2.
+
+At each step, compute new A0', A1', A2' as:
+
+A0'[k] = A0[k] + A1[k] + A2[k]
+A1'[k] = A0[k-1] (with A0[-1]=0)
+A2'[k] = A1[k-1] (with A1[-1]=0)
+
+We'll compute for k=0..8.
+
+We'll iterate.
+
+Let's start.
+
+n=0:
+A0: [1,0,0,0,0,0,0,0,0]
+A1: [0,0,0,0,0,0,0,0,0]
+A2: [0,0,0,0,0,0,0,0,0]
+
+Compute n=1:
+
+A0'[k] = sum:
+k0:1+0+0=1
+k1:0+0+0=0
+k2:0+0+0=0
+... all zeros for k>=1? Wait A0[1]=0, A1[1]=0, A2[1]=0 =>0. So A0' = [1,0,0,0,0,0,0,0,0]
+A1'[k] = A0[k-1]:
+k0: A0[-1]=0
+k1: A0[0]=1
+k2: A0[1]=0
+k3: A0[2]=0
+... => A1' = [0,1,0,0,0,0,0,0,0]
+A2'[k] = A1[k-1]:
+k0:0
+k1: A1[0]=0
+k2: A1[1]=0
+k3: A1[2]=0
+... => A2' = [0,0,0,0,0,0,0,0,0]
+
+Thus n=1:
+A0: [1,0,0,0,0,0,0,0,0]
+A1: [0,1,0,0,0,0,0,0,0]
+A2: [0,0,0,0,0,0,0,0,0]
+
+Check totals: k0=1, k1=1, others0. Good.
+
+n=1 -> n=2:
+
+Current:
+A0: [1,0,0,0,0,0,0,0,0]
+A1: [0,1,0,0,0,0,0,0,0]
+A2: [0,0,0,0,0,0,0,0,0]
+
+Compute A0'[k] = sum:
+k0:1+0+0=1
+k1:0+1+0=1
+k2:0+0+0=0
+k3:0+0+0=0
+... => A0' = [1,1,0,0,0,0,0,0,0]
+A1'[k] = A0[k-1]:
+k0:0
+k1: A0[0]=1
+k2: A0[1]=0
+k3: A0[2]=0
+... => A1' = [0,1,0,0,0,0,0,0,0]
+A2'[k] = A1[k-1]:
+k0:0
+k1: A1[0]=0
+k2: A1[1]=1
+k3: A1[2]=0
+... => A2' = [0,0,1,0,0,0,0,0,0]
+
+Thus n=2:
+A0: [1,1,0,0,0,0,0,0,0]
+A1: [0,1,0,0,0,0,0,0,0]
+A2: [0,0,1,0,0,0,0,0,0]
+
+Totals: k0=1, k1=1+1=2, k2=0+0+1=1, others0. Good.
+
+n=2 -> n=3:
+
+Current:
+A0: [1,1,0,0,0,0,0,0,0]
+A1: [0,1,0,0,0,0,0,0,0]
+A2: [0,0,1,0,0,0,0,0,0]
+
+Compute A0'[k] = sum:
+k0:1+0+0=1
+k1:1+1+0=2
+k2:0+0+1=1
+k3:0+0+0=0
+k4+:0
+=> A0' = [1,2,1,0,0,0,0,0,0]
+A1'[k] = A0[k-1]:
+k0:0
+k1: A0[0]=1
+k2: A0[1]=1
+k3: A0[2]=0
+k4: A0[3]=0
+... => A1' = [0,1,1,0,0,0,0,0,0]
+A2'[k] = A1[k-1]:
+k0:0
+k1: A1[0]=0
+k2: A1[1]=1
+k3: A1[2]=0
+k4: A1[3]=0
+... => A2' = [0,0,1,0,0,0,0,0,0]
+
+Thus n=3:
+A0: [1,2,1,0,0,0,0,0,0]
+A1: [0,1,1,0,0,0,0,0,0]
+A2: [0,0,1,0,0,0,0,0,0]
+
+Totals: k0=1, k1=2+1=3, k2=1+1+1=3, k3=0+0+0=0. Good.
+
+n=3 -> n=4:
+
+Current:
+A0: [1,2,1,0,0,0,0,0,0]
+A1: [0,1,1,0,0,0,0,0,0]
+A2: [0,0,1,0,0,0,0,0,0]
+
+A0'[k] = sum:
+k0:1+0+0=1
+k1:2+1+0=3
+k2:1+1+1=3
+k3:0+0+0=0
+k4:0+0+0=0
+... => A0' = [1,3,3,0,0,0,0,0,0]
+A1'[k] = A0[k-1]:
+k0:0
+k1: A0[0]=1
+k2: A0[1]=2
+k3: A0[2]=1
+k4: A0[3]=0
+... => A1' = [0,1,2,1,0,0,0,0,0]
+A2'[k] = A1[k-1]:
+k0:0
+k1: A1[0]=0
+k2: A1[1]=1
+k3: A1[2]=1
+k4: A1[3]=0
+... => A2' = [0,0,1,1,0,0,0,0,0]
+
+Thus n=4:
+A0: [1,3,3,0,0,0,0,0,0]
+A1: [0,1,2,1,0,0,0,0,0]
+A2: [0,0,1,1,0,0,0,0,0]
+
+Totals: k0=1, k1=3+1=4, k2=3+2+1=6, k3=0+1+1=2, k4=0. Good.
+
+n=4 -> n=5:
+
+Current:
+A0: [1,3,3,0,0,0,0,0,0]
+A1: [0,1,2,1,0,0,0,0,0]
+A2: [0,0,1,1,0,0,0,0,0]
+
+A0'[k] = sum:
+k0:1+0+0=1
+k1:3+1+0=4
+k2:3+2+1=6
+k3:0+1+1=2
+k4:0+0+0=0
+k5+:0
+=> A0' = [1,4,6,2,0,0,0,0,0]
+A1'[k] = A0[k-1]:
+k0:0
+k1: A0[0]=1
+k2: A0[1]=3
+k3: A0[2]=3
+k4: A0[3]=0
+k5: A0[4]=0
+... => A1' = [0,1,3,3,0,0,0,0,0]
+A2'[k] = A1[k-1]:
+k0:0
+k1: A1[0]=0
+k2: A1[1]=1
+k3: A1[2]=2
+k4: A1[3]=1
+k5: A1[4]=0
+... => A2' = [0,0,1,2,1,0,0,0,0]
+
+Thus n=5:
+A0: [1,4,6,2,0,0,0,0,0]
+A1: [0,1,3,3,0,0,0,0,0]
+A2: [0,0,1,2,1,0,0,0,0]
+
+Totals: k0=1, k1=4+1=5, k2=6+3+1=10, k3=2+3+2=7, k4=0+2+1=3? Wait compute: A0[4]=0, A1[4]=3, A2[4]=1 => total=4? Actually 0+3+1=4. But we expected f5[4]=1. Something off: Let's compute totals properly:
+
+k0: A0[0]=1, A1[0]=0, A2[0]=0 =>1
+k1: A0[1]=4, A1[1]=1, A2[1]=0 =>5
+k2: A0[2]=6, A1[2]=3, A2[2]=1 =>10
+k3: A0[3]=2, A1[3]=3, A2[3]=2 =>7
+k4: A0[4]=0, A1[4]=3, A2[4]=1 =>4
+k5: A0[5]=0, A1[5]=0, A2[5]=0 =>0
+k6:0
+k7:0
+k8:0
+
+But we know f5[4] should be 1, not 4. So we have an error at n=5. Let's check our arrays for n=4: we had A0: [1,3,3,0,0,0,0,0,0]; A1: [0,1,2,1,0,0,0,0,0]; A2: [0,0,1,1,0,0,0,0,0]. Let's verify these are correct from previous step.
+
+We derived n=4 from n=3. Let's verify n=3 arrays: we had
+n=3: A0: [1,2,1,0,0,0,0,0,0]; A1: [0,1,1,0,0,0,0,0,0]; A2: [0,0,1,0,0,0,0,0,0].
+
+Now compute n=4 using transition:
+
+A0'[k] = A0[k]+A1[k]+A2[k]
+A1'[k] = A0[k-1]
+A2'[k] = A1[k-1]
+
+Let's compute for n=3 to n=4:
+
+A0_3: [1,2,1,0,0,0,0,0,0]
+A1_3: [0,1,1,0,0,0,0,0,0]
+A2_3: [0,0,1,0,0,0,0,0,0]
+
+Compute A0_4:
+k0:1+0+0=1
+k1:2+1+0=3
+k2:1+1+1=3
+k3:0+0+0=0
+k4:0+0+0=0
+... => A0_4 = [1,3,3,0,0,0,0,0,0] correct.
+
+A1_4[k] = A0_3[k-1]:
+k0:0
+k1: A0_3[0]=1
+k2: A0_3[1]=2
+k3: A0_3[2]=1
+k4: A0_3[3]=0
+k5: A0_3[4]=0
+... => A1_4 = [0,1,2,1,0,0,0,0,0] correct.
+
+A2_4[k] = A1_3[k-1]:
+k0:0
+k1: A1_3[0]=0
+k2: A1_3[1]=1
+k3: A1_3[2]=1
+k4: A1_3[3]=0
+k5: A1_3[4]=0
+... => A2_4 = [0,0,1,1,0,0,0,0,0] correct.
+
+So n=4 arrays are correct.
+
+Now compute n=5 from n=4:
+
+A0_4: [1,3,3,0,0,0,0,0,0]
+A1_4: [0,1,2,1,0,0,0,0,0]
+A2_4: [0,0,1,1,0,0,0,0,0]
+
+Now compute A0_5[k] = sum:
+k0:1+0+0=1
+k1:3+1+0=4
+k2:3+2+1=6
+k3:0+1+1=2
+k4:0+0+0=0
+k5:0+0+0=0
+... => A0_5 = [1,4,6,2,0,0,0,0,0] correct.
+
+A1_5[k] = A0_4[k-1]:
+k0:0
+k1: A0_4[0]=1
+k2: A0_4[1]=3
+k3: A0_4[2]=3
+k4: A0_4[3]=0
+k5: A0_4[4]=0
+k6: A0_4[5]=0
+... => A1_5 = [0,1,3,3,0,0,0,0,0] correct.
+
+A2_5[k] = A1_4[k-1]:
+k0:0
+k1: A1_4[0]=0
+k2: A1_4[1]=1
+k3: A1_4[2]=2
+k4: A1_4[3]=1
+k5: A1_4[4]=0
+k6: A1_4[5]=0
+... => A2_5 = [0,0,1,2,1,0,0,0,0] correct.
+
+Now compute totals for n=5:
+k0: A0[0]=1 + A1[0]=0 + A2[0]=0 =1
+k1: A0[1]=4 + A1[1]=1 + A2[1]=0 =5
+k2: A0[2]=6 + A1[2]=3 + A2[2]=1 =10
+k3: A0[3]=2 + A1[3]=3 + A2[3]=2 =7
+k4: A0[4]=0 + A1[4]=3 + A2[4]=1 =4
+k5: A0[5]=0 + A1[5]=0 + A2[5]=0 =0
+k6:0
+k7:0
+k8:0
+
+But we expected f5[4]=1 from earlier correct values. Something is inconsistent: we know from earlier that f5[4] should be 1 (strings length5 with exactly 4 ones and no "111"). Let's enumerate: length5, 4 ones means exactly one zero. The zero can be in any of 5 positions. Strings: zero at position1: 01111 -> contains "111"? 0 1 1 1 1 has three consecutive ones at positions 2-4, yes. zero at2: 10111 -> 1 0 1 1 1 -> has "111" at 3-5? Actually positions 3,4,5 are 1,1,1 => yes. zero at3: 11011 -> 1 1 0 1 1 -> max run length 2 (first two, last two) => allowed. zero at4: 11101 -> 1 1 1 0 1 -> has "111" at 1-3 => forbidden. zero at5: 11110 -> has "111" at 1-3 => forbidden. So only zero at position3 works => 1 string. So f5[4]=1.
+
+Our DP gave 4. So error in DP at n=5.
+
+Let's see where the mistake is. Our DP method should be correct if transition is correct. Let's test transition for n=4 to n=5 manually for a specific case to see if it's generating too many strings.
+
+We can think: The transition we used: A0'[k] = A0[k]+A1[k]+A2[k] (adding a 0). A1'[k] = A0[k-1] (adding a 1 after a 0). A2'[k] = A1[k-1] (adding a 1 after a single 1). This seems correct for building strings by appending a bit to the right.
+
+Let's test for n=4 strings and see what strings of length5 we get.
+
+We have all length4 strings with no "111", categorized by trailing run.
+
+Let's list all length4 strings with no "111" and their trailing run length.
+
+From earlier, we know total length4 strings avoiding "111" =13. Let's list them maybe to verify our A0_4, A1_4, A2_4 counts.
+
+We have A0_4[0]=1, A0_4[1]=3, A0_4[2]=3, A0_4[3]=0, A0_4[4]=0.
+A1_4[0]=0, A1_4[1]=1, A1_4[2]=2, A1_4[3]=1, A1_4[4]=0.
+A2_4[0]=0, A2_4[1]=0, A2_4[2]=1, A2_4[3]=1, A2_4[4]=0.
+
+Let's decode:
+
+Strings ending with 0 (A0):
+- k=0: "0000" (1)
+- k=1: strings with one 1 ending with 0: possibilities: "1000", "0100", "0010"? Actually need exactly one 1 and ends with 0. The 1 can be in positions 1,2,3 (since position4 is 0). So three strings: "1000","0100","0010". That's 3, matches A0_4[1]=3.
+- k=2: strings with two 1's ending with 0: need exactly two 1's, last char 0. So we place two 1's in first three positions. Number of ways: C(3,2)=3. Strings: "1100","1010","0110". That's 3, matches A0_4[2]=3.
+- k=3: strings with three 1's ending with 0: need three 1's in first three positions? Actually last char 0, so first three positions must be all 1's to have three 1's: "1110". But "1110" contains "111"? It has three consecutive ones at start, which is forbidden. So there should be 0 such strings. Indeed A0_4[3]=0. Good.
+- k=4: four 1's ending with 0 impossible because would need four 1's and last char 0 => first four positions all 1's? Actually length4, if last char 0, then first three must be 1's to have three 1's, but we need four 1's impossible. So 0. Good.
+
+Now strings ending with a single 1 (A1): meaning last char is 1, and previous char is 0 (or start). So pattern ...01.
+
+A1_4[0]=0: zero ones ending with single 1 impossible.
+A1_4[1]=1: one 1, ending with single 1: string "0001"? Actually ends with 1, previous char 0 (or start). With one 1, the string must have that 1 at the end and all others 0: "0001". That's valid (no "111"). Count 1.
+A1_4[2]=2: two 1's, ending with single 1: so last char 1, previous char 0. So we have one more 1 somewhere in first two positions (since position3 is 0, position4 is 1). So we need to place one 1 in positions 1 or 2. Strings: "1001"? Let's list: positions: 1,2,3,4. Position4=1, position3=0 (to have single 1 at end). Then we need exactly one more 1 in positions1-2. Options: position1=1,position2=0 => "1001"; position1=0,position2=1 => "0101". Both have no "111"? Check "1001": 1 0 0 1 -> ok. "0101": 0 1 0 1 -> ok. So 2 strings, matches A1_4[2]=2.
+A1_4[3]=3: three 1's, ending with single 1: last char 1, position3=0. Need two more 1's in positions1-2. So we need to place two 1's in two positions => only one way: both positions1 and2 are 1 => string "1101". Check: 1 1 0 1 -> has "11" at start but not three. So valid. Count should be 1? But we have 3. Something off: Let's enumerate all strings length4 with exactly three 1's, ending with single 1 (i.e., pattern ...01). The last two bits are "01". So the string is ??01. We need total three 1's, so besides the final 1, we need two more 1's in the first two positions. That forces both first two to be 1: "1101". That's only one string. So A1_4[3] should be 1, not 3. Let's check our A1_4[3] we had as 1? Wait we had A1_4[3]=1? Actually from our list: A1_4: [0,1,2,1,0,...] so index3 =1. Yes A1_4[3]=1. I misread: I said A1_4[3]=3 earlier but it's 1. Let's re-check: A1_4 = [0,1,2,1,0,0,0,0,0]. So index0=0,1=1,2=2,3=1,4=0. Good. So A1_4[3]=1. Then A2_4[3]=? A2_4: [0,0,1,1,0,0,0,0,0] so index3=1. So totals for k=3: A0[3]=0, A1[3]=1, A2[3]=1 => total=2. But we know f4[3]=2 (strings length4 with three 1's and no "111"): we earlier counted allowed strings for length4,k=3: total C(4,3)=4, forbidden those with "
+
+===== RESPONSE =====
+

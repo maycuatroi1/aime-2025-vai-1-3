@@ -1,0 +1,277 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225011-MP9SgUhhj7AO3hmhN3JT
+run: 2
+problem: 27
+started: 2026-12-26 01:56:50+07:00
+finished: 2026-12-26 01:57:49+07:00
+tokens in: 291
+tokens out: 5399
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 19
+expected: 19
+correct: yes
+
+===== REASONING =====
+We need to parse problem.
+
+We have an 11-sided non-convex simple polygon A1 A2 A3 ... A11, with vertices given in order (presumably along polygon perimeter). It is non-convex but simple (no self-intersections). The conditions:
+
+- For each i = 2,...,10, area of triangle A_i A_1 A_{i+1} equals 1.
+
+- For each i = 2,...,10, cos(angle A_i A_1 A_{i+1}) = 12/13. So the angle at A1 between vectors A1->A_i and A1->A_{i+1} has cosine = 12/13.
+
+- The perimeter of the 11-gon (sum of edge lengths A1A2 + A2A3 + ... + A11A1) is 20.
+
+Goal: find A1A2 + A1A11 in terms of expression (m sqrt(n) - p)/q with given restrictions and compute m + n + p + q.
+
+We need to interpret geometry: The triangles with vertex A1 and successive vertices A_i, A_{i+1} all have area = 1 and known cosine at A1.
+
+Thus for each i, triangle formed by points A_i, A_1, A_{i+1} has:
+
+Let us denote side lengths: let a_i = A1 A_i (distance from A1 to A_i). So a_i > 0 for i = 1...11. Actually a_1 = 0 (distance from A1 to itself), but we ignore.
+
+Then triangle A_i A1 A_{i+1} has sides: from A1 to A_i is a_i, from A1 to A_{i+1} is a_{i+1}, and the side opposite A1 is A_i A_{i+1} = b_i (some unknown). The angle at A1 (∠ A_i A1 A_{i+1}) is given: cos = 12/13. So we can compute using law of cosines: b_i^2 = a_i^2 + a_{i+1}^2 - 2 a_i a_{i+1} cos θ, where cos θ = 12/13.
+
+Area of triangle A_i A1 A_{i+1} = (1/2) * a_i * a_{i+1} * sin θ. Since area = 1, we have (1/2) a_i a_{i+1} sin θ = 1 => a_i a_{i+1} = 2 / sin θ.
+
+Thus for each i=2,...,10, product a_i * a_{i+1} = constant C = 2 / sin θ.
+
+Given cosθ=12/13, sinθ = sqrt(1 - cos^2) = sqrt(1 - (144/169)) = sqrt(25/169) = 5/13 (since angle likely acute? sinθ positive). So sinθ = 5/13.
+
+Thus C = 2 / (5/13) = 2 * (13/5) = 26/5 = 5.2.
+
+Thus for i = 2,...,10, a_i * a_{i+1} = 26/5.
+
+So we have a sequence a_2, a_3, ..., a_11 (with a_1 = 0? Not needed) such that for consecutive indices i,i+1 (starting at i=2 up to i=10), product is constant.
+
+Specifically: a_2*a_3 = a_3*a_4 = a_4*a_5 = ... = a_10*a_11 = 26/5.
+
+Thus all these products equal same constant.
+
+Hence we get relation: a_2 = a_4 = a_6 = ...? Let's see.
+
+If a_i*a_{i+1} = K constant for all i from 2 to 10, then for any i, a_{i+2} = K / a_{i+1} =? Actually we can derive recurrence: a_{i+1} = K / a_i.
+
+Thus a_{i+2} = K / a_{i+1} = K / (K / a_i) = a_i. So indeed the sequence is periodic of period 2: a_i = a_{i+2} for i from 2 to 9? Let's verify: a_{i+2} = K / a_{i+1} = K / (K / a_i) = a_i. So for i from 2 to 9, a_i = a_{i+2}. Thus a_2 = a_4 = a_6 = a_8 = a_10. Similarly, a_3 = a_5 = a_7 = a_9 = a_11? Wait careful: The recurrence holds for i from 2 to 10 inclusive. So for i=2, we get a_4 = a_2. For i=3, a_5 = a_3. For i=4, a_6 = a_4 = a_2 (since a_4 = a_2). So indeed alternating.
+
+Thus we have:
+
+Let x = a_2 = a_4 = a_6 = a_8 = a_10.
+
+Let y = a_3 = a_5 = a_7 = a_9 = a_11.
+
+Now we need also condition for i = 2? Already used. For i=10, product a_10 * a_11 = K. That yields x*y = K (since a_10 = x, a_11 = y). So product condition gives x*y = 26/5.
+
+We also need for i from 2 to 9, same product satisfied automatically given x*y = K.
+
+Now we need perimeter condition: The polygon perimeter is sum of edges A1A2 (which is a_2 = x) + A2A3 (side between A2 and A3) + A3A4 + ... + A10A11 + A11A1 (which is a_11 = y). Wait careful: Perimeter includes edges along polygon: A1A2, A2A3, A3A4, ..., A10A11, A11A1. So we need distances between consecutive vertices.
+
+We have many unknown edge lengths between non-A1 vertices: e.g., A2A3, A3A4, ..., A10A11. We can express those using triangle data? Actually we have triangle A_i A_1 A_{i+1} which includes side A_i A_{i+1} = b_i. Indeed for i from 2 to 10, triangle with A1, A_i, A_{i+1} gives side A_i A_{i+1} = b_i (the side of polygon between A_i and A_{i+1}) because polygon vertices are A_i and A_{i+1} consecutive along perimeter. But note the polygon order is A1, A2, A3, ..., A11 (presumably). So yes A_i and A_{i+1} are consecutive vertices (except i=1? Actually A_11 to A_1 also consecutive). The polygon edges are A1-A2, A2-A3, ..., A10-A11, A11-A1. For i from 2 to 10, edges A_i-A_{i+1} correspond to sides b_i of triangles A_i A_1 A_{i+1}. For i=1 and i=11, edges A1-A2 and A11-A1 are not covered by triangles with A1 as vertex? Actually A1-A2 is side a_2; A11-A1 is side a_11. So perimeter sum = a_2 + sum_{i=2}^{10} b_i + a_11.
+
+Thus perimeter = x + y + sum_{i=2}^{10} b_i.
+
+Now b_i = length A_i A_{i+1} can be expressed via law of cosines: b_i^2 = a_i^2 + a_{i+1}^2 - 2 a_i a_{i+1} cosθ.
+
+We have a_i and a_{i+1} alternating x and y. Specifically:
+
+- For i = 2: a_2 = x, a_3 = y => b_2^2 = x^2 + y^2 - 2 x y cosθ.
+
+- For i = 3: a_3 = y, a_4 = x => b_3^2 = y^2 + x^2 - 2 y x cosθ = same as b_2^2.
+
+Thus all b_i for i=2,...,10 are equal! Because each consecutive pair is (x,y) or (y,x) yielding same expression. Indeed b_i^2 = x^2 + y^2 - 2xy cosθ for all i from 2 to 10.
+
+Thus each b_i = same value, say d (positive). So we have 9 such edges (i=2 to 10 inclusive) giving 9 edges of length d between A2-A3, A3-A4, ..., A10-A11. Plus the two edges from A1 to A2 (x) and A11 to A1 (y). So perimeter P = x + y + 9d = 20.
+
+Goal: find x + y (i.e., A1A2 + A1A11). So we need to compute x+y given constraints:
+
+(1) x*y = K = 26/5.
+
+(2) d^2 = x^2 + y^2 - 2xy cosθ, where cosθ = 12/13.
+
+(3) x + y + 9d = 20.
+
+We need solve for x+y (maybe unique positive solution). Also note polygon is non-convex simple; but maybe not needed for solving lengths; we assume x,y >0.
+
+Thus we have three equations in unknowns x,y,d (positive reals). Solve.
+
+Let s = x + y, p = x*y = 26/5.
+
+Then x^2 + y^2 = (x+y)^2 - 2xy = s^2 - 2p.
+
+Thus d^2 = (s^2 - 2p) - 2p cosθ = s^2 - 2p (1 + cosθ).
+
+Wait careful: d^2 = x^2 + y^2 - 2xy cosθ = (s^2 - 2p) - 2p cosθ = s^2 - 2p (1 + cosθ).
+
+Yes.
+
+Thus d = sqrt(s^2 - 2p (1 + cosθ)). Since d>0.
+
+Now perimeter equation: s + 9d = 20 => d = (20 - s)/9.
+
+Thus we have:
+
+(20 - s)/9 = sqrt(s^2 - 2p (1 + cosθ)).
+
+Square both sides:
+
+((20 - s)^2)/81 = s^2 - 2p (1 + cosθ).
+
+Multiply by 81:
+
+(20 - s)^2 = 81 s^2 - 81 * 2p (1 + cosθ).
+
+Compute p = 26/5. cosθ = 12/13.
+
+Compute 1+cosθ = 1 + 12/13 = (13/13 + 12/13) = 25/13.
+
+Thus 2p (1+cosθ) = 2 * (26/5) * (25/13) = (52/5) * (25/13) = (52*25)/(5*13) = (1300)/(65) = 20? Let's calculate: 52*25 = 1300. 5*13 = 65. 1300/65 = 20 exactly. Nice.
+
+Thus 2p (1+cosθ) = 20.
+
+Thus the term simplifies nicely: s^2 - 2p (1+cosθ) = s^2 - 20.
+
+So d^2 = s^2 - 20.
+
+Thus d = sqrt(s^2 - 20). Must be positive, so s^2 > 20 => s > sqrt(20) ≈ 4.4721.
+
+Now plug into perimeter: s + 9 sqrt(s^2 - 20) = 20.
+
+Thus we need to solve for s.
+
+Let t = sqrt(s^2 - 20) >= 0. Then s^2 = t^2 + 20.
+
+Equation: s + 9 t = 20 => s = 20 - 9t.
+
+Plug into s^2 = (20 - 9t)^2 = t^2 + 20.
+
+Compute left: (20 - 9t)^2 = 400 - 360t + 81 t^2.
+
+Set equal to t^2 + 20:
+
+400 - 360t + 81 t^2 = t^2 + 20
+
+Bring all to one side:
+
+400 - 360t + 81 t^2 - t^2 - 20 = 0 => (81 - 1) t^2 - 360 t + (400 - 20) = 0 => 80 t^2 - 360 t + 380 = 0.
+
+Divide by common factor? All divisible by 20: 80/20=4, -360/20=-18, 380/20=19. So:
+
+4 t^2 - 18 t + 19 = 0.
+
+Thus quadratic: 4t^2 - 18t + 19 = 0.
+
+Solve: discriminant D = (-18)^2 - 4*4*19 = 324 - 304 = 20.
+
+Thus t = [18 ± sqrt(20)]/(2*4) = [18 ± sqrt(20)]/8.
+
+sqrt(20) = 2*sqrt5.
+
+Thus t = (18 ± 2 sqrt5)/8 = simplify divide numerator and denominator by 2: (9 ± sqrt5)/4.
+
+Thus t = (9 + sqrt5)/4 or t = (9 - sqrt5)/4.
+
+Recall t = sqrt(s^2 - 20) >=0, and s = 20 - 9t must be positive (since s = x+y >0). Also we need s > sqrt(20) approx 4.472. Let's evaluate both possibilities.
+
+Case 1: t = (9 + sqrt5)/4.
+
+Compute approximate: sqrt5 ≈ 2.23607, so 9 + 2.23607 = 11.23607; divided by 4 => t ≈ 2.80902.
+
+Then s = 20 - 9t ≈ 20 - 9*2.80902 = 20 - 25.2812 = -5.2812 (negative). Not allowed because s must be positive. So discard.
+
+Case 2: t = (9 - sqrt5)/4.
+
+Compute: 9 - 2.23607 = 6.76393; /4 = 1.69098 approx.
+
+Then s = 20 - 9t ≈ 20 - 9*1.69098 = 20 - 15.2188 = 4.7812 approx. Positive > sqrt20? sqrt20 ≈ 4.4721, yes s ~4.78 > 4.472, good.
+
+Thus s = 20 - 9 * ((9 - sqrt5)/4) = 20 - (9*(9 - sqrt5))/4.
+
+Compute: 9*(9 - sqrt5) = 81 - 9 sqrt5.
+
+Thus s = 20 - (81 - 9 sqrt5)/4 = (20*4)/4 - (81 - 9 sqrt5)/4 = (80 - 81 + 9 sqrt5)/4 = (-1 + 9 sqrt5)/4.
+
+Thus s = (9 sqrt5 - 1)/4.
+
+Thus A1A2 + A1A11 = s = (9 sqrt5 - 1)/4.
+
+We need to express as (m sqrt(n) - p)/q with m,n,p,q positive integers, n squarefree, and no prime divides all of m,p,q.
+
+Here we have (9 sqrt5 - 1)/4. So m=9, n=5, p=1, q=4.
+
+Check conditions: n=5 not divisible by any square prime (squarefree). No prime divides all of m,p,q: m=9, p=1, q=4. gcd(9,1,4) = 1, so ok.
+
+Thus m+n+p+q = 9+5+1+4 = 19.
+
+Thus answer: \boxed{19}.
+
+But we should double-check any hidden nuance: polygon non-convex simple; maybe the orientation or sign of area? Area given as 1 (positive). We used area = (1/2) a_i a_{i+1} sinθ, assuming sinθ positive. Since area positive, sinθ>0 => θ in (0,π). Cosθ=12/13 positive => θ acute (<90°). So fine.
+
+We also assumed that the polygon vertices are ordered such that A_i and A_{i+1} are adjacent for i=2..10 and also A_11 adjacent to A_1 and A_2 adjacent to A_1. This is typical labeling.
+
+We also assumed that triangles A_i A_1 A_{i+1} are formed by connecting A1 to each pair of consecutive vertices (except the edge A1-A2 and A11-A1). This seems correct given labeling.
+
+Now we derived that all b_i are equal due to alternating x,y pattern. Check: For i from 2 to 10, a_i and a_{i+1} alternate x,y. So indeed product constant leads to alternating pattern. Need to verify that the recurrence holds for all i from 2 to 10 inclusive. Yes.
+
+We used that a_i*a_{i+1}=K for i=2..10. This yields a_2*a_3 = K, a_3*a_4 = K => dividing gives a_2 = a_4. Similarly a_4*a_5 = K and a_3*a_4 = K gives a_3 = a_5, etc. So pattern holds.
+
+Thus a_2 = a_4 = a_6 = a_8 = a_10 = x; a_3 = a_5 = a_7 = a_9 = a_11 = y.
+
+Now we need to confirm that a_11 (distance from A1 to A11) is y as per pattern. Indeed a_11 corresponds to index 11, which is odd (3,5,7,9,11) so y.
+
+Thus A1A11 = y.
+
+Thus s = x + y.
+
+Now we solved and got s = (9 sqrt5 - 1)/4.
+
+Check if s positive: sqrt5~2.236 => 9*2.236=20.124; minus1 =>19.124; /4 =>4.781 => positive.
+
+Now check if x,y individually positive? We have product p = 26/5 = 5.2. And s ~4.781. Then solve for x,y as roots of t^2 - s t + p = 0 => t = [s ± sqrt(s^2 - 4p)]/2. Compute s^2 = ((9 sqrt5 -1)/4)^2 = ( (81*5 -18 sqrt5 +1) )/16? Let's compute: (9 sqrt5 -1)^2 = 81*5 -18 sqrt5 +1 = 405 -18 sqrt5 +1 = 406 -18 sqrt5. Divide by 16 => s^2 = (406 -18 sqrt5)/16 = simplify divide by 2: (203 -9 sqrt5)/8.
+
+Now compute 4p = 4*(26/5) = 104/5 = 20.8. Let's compute s^2 - 4p: s^2 - 4p = (203 -9 sqrt5)/8 - 104/5 = get common denominator 40: (5*(203 -9 sqrt5) - 8*104)/40 = (1015 -45 sqrt5 - 832)/40 = (183 -45 sqrt5)/40 = ( divide numerator by? ) = ( 9*(20.333? Actually 183/9=20.333 not integer). Let's factor 3: numerator = 3*(61 -15 sqrt5). So s^2 -4p = 3*(61 -15 sqrt5)/40.
+
+Now need sqrt of that to be real. Compute approximate: sqrt5~2.23607 => 15*sqrt5≈33.541 =>61-33.541=27.459 => *3 =82.377 => /40 =2.0594 => sqrt ≈1.435. So discriminant positive, thus x,y real.
+
+Now check if x,y positive? Since sum s positive and product positive, both roots positive if discriminant < s^2 (which it is) and both roots positive. So fine.
+
+Now check d: d = sqrt(s^2 -20). Compute s^2 -20 = (203 -9 sqrt5)/8 - 20 = (203 -9 sqrt5)/8 - 160/8 = (43 -9 sqrt5)/8. Approx: 9*2.236=20.124 => 43-20.124=22.876 => /8 =2.8595 => sqrt ≈1.6909 which matches t earlier. Good.
+
+Now perimeter: s + 9d = s + 9t =? We had s =20 -9t, so s+9t=20. Works.
+
+Thus answer consistent.
+
+Thus m+n+p+q = 9+5+1+4=19.
+
+Thus final answer \boxed{19}.
+
+We should consider if any alternative interpretation could lead to different answer. The problem statement: "non-convex simple polygon" may imply that some interior angles >180°, but that doesn't affect side lengths.
+
+Potential nuance: The area of triangle A_i A_1 A_{i+1} is given as 1 for i=2..10. Could the area be signed? Usually area is positive magnitude. So we used absolute.
+
+Could there be any possibility that the angle at A1 is actually the external angle? But they gave cos =12/13 positive, so angle acute (<90). So interior angle at A1 between those vertices is acute.
+
+Now what about triangle A_11 A_1 A_2? Not given condition; but we don't need.
+
+Thus answer stands.
+
+Check if any other constraints like polygon being simple may restrict sign of orientation leading to possible negative area? Not needed.
+
+Thus answer is 19.
+
+We'll put final answer in \boxed{19}.
+
+Now let's ensure that m,n,p,q satisfy "no prime divides all of m, p, and q". m=9, p=1, q=4. gcd(9,1,4)=1, ok.
+
+Thus final.
+
+===== RESPONSE =====
+
+
+\[
+\boxed{19}
+\]

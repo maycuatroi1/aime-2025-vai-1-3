@@ -1,0 +1,444 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225132-yR2X93Bg0W7jPynJWAXd
+run: 3
+problem: 27
+started: 2026-12-26 01:58:51+07:00
+finished: 2026-12-26 02:01:16+07:00
+tokens in: 291
+tokens out: 12448
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 19
+expected: 19
+correct: yes
+
+===== REASONING =====
+We need to parse problem: We have an 11-sided simple polygon (non-convex) vertices A1,...,A11 in order, presumably in clockwise or counterclockwise order. The polygon is simple (non-self-intersecting). Non-convex means there is at least one interior angle > 180 degrees.
+
+Properties: For every integer 2 ≤ i ≤ 10, area of triangle A_i A1 A_{i+1} is equal to 1. And cos(angle A_i A1 A_{i+1}) = 12/13.
+
+Thus each triangle formed by vertices A1, A_i, A_{i+1} (i from 2 to 10) has the same area and same angle at A1? Actually angle A_i A1 A_{i+1} is the angle at vertex A1 between lines A1A_i and A1A_{i+1}. So these triangles share vertex A1 and have area 1 and angle at A1 known (cos =12/13). So they are all congruent in terms of side lengths from A1 to A_i and A_{i+1} maybe not identical but they share the area and angle, so perhaps the product of the lengths from A1 to those vertices is constant? Let's derive.
+
+Given triangle with vertices A1, P, Q, with angle at A1: α where cos α =12/13, sin α =? Since cos^2 + sin^2 =1, sin α = sqrt(1 - (144/169)) = sqrt(25/169) = 5/13. (Positive for acute angle). Area = (1/2) * (A1P) * (A1Q) * sin α = 1 (given). So we have:
+
+(1/2) * d_i * d_{i+1} * sin α = 1, where d_i = length A1 A_i.
+
+Thus d_i * d_{i+1} = 2 / sin α = 2 / (5/13) = 2 * (13/5) = 26/5 = 5.2.
+
+Thus product of consecutive distances from A1 to A_i and A1 to A_{i+1} is constant: d_i * d_{i+1} = 26/5.
+
+Now also we have cosine condition: cos α =12/13. But we already used angle. Wait we used angle area condition; we also know angle between them is α. So we know cos α =12/13. So indeed the triangle's sides lengths around A1 satisfy law of cos: length of side A_i A_{i+1} squared = d_i^2 + d_{i+1}^2 - 2 d_i d_{i+1} cos α.
+
+Thus for each i=2..10, we have triangle side length a_i = A_i A_{i+1} (the polygon edge, perhaps). Wait A_i A_{i+1} is an edge of polygon (since vertices are ordered). So each polygon side between consecutive vertices A_i and A_{i+1} (i from 2 to 10) has length determined by the distances from A1 to those vertices, product constant and angle constant.
+
+We also have perimeter: sum_{i=1}^{11} A_i A_{i+1} = 20 (with indices mod 11: A_{12}=A_1). So the edges A_i A_{i+1} for i=1..11 sum to 20.
+
+But we have specific formulas for i=2..10; i=1 and i=11 correspond to edges A1A2 and A11A1? Actually A_1A_2 and A_{11} A_1 (or A_{10}A_{11}?), we need to be careful: edges of 11-gon: A1A2, A2A3, A3A4, ..., A10A11, A11A1.
+
+Thus i from 1 to 10 correspond to edges A_i A_{i+1}, and i=11 corresponds to A_{11} A_1 (or i=0? Actually index: A_i A_{i+1} with i=1..10 gives A1A2,...,A10A11; the last edge is A11A1 (i=11 gives A11 A12 with A12 = A1). So the edges are: for i=1..10: side between A_i and A_{i+1}; and i=11: side A11 A1.
+
+Given properties only given for i from 2 to 10 for triangles A_i A1 A_{i+1}. So these are all edges except the ones involving edge A1A2? Actually triangle for i=2 is A2 A1 A3 (which uses edges A2A3? No triangle includes vertices A1, A2, A3: side A2A3 is part of triangle, edge A1A2 and A1A3 are not edges of polygon except A1A2 and A1A3 maybe not edges; A1A2 is edge of polygon (the edge from A1 to A2) is not part of triangle? Actually triangle A2 A1 A3 uses edges A2-A1 and A1-A3 plus A2-A3. So it uses A1A2 (edge of polygon) and A1A3 (not edge of polygon because polygon goes from A1 to A2 to A3... Actually there is no direct edge from A1 to A3). So triangle A_i A1 A_{i+1} includes the edge A_i A_{i+1} which is a polygon edge (except for i=1? Let's see: i=1 triangle would be A1 A1 A2? degenerate). So for i=2..10, each triangle includes polygon edge A_i A_{i+1} (i from 2 to 10). So edges A2A3, A3A4, ..., A10A11 all appear as sides in triangles with vertex A1.
+
+Thus we have data for edges 2-3 up to 10-11. The remaining edges are A1A2 and A11A1 (i.e., edges incident to A1). So the problem asks to compute A1 A2 + A1 A11 (sum of lengths of the two edges incident at A1). So we need to determine those lengths based on given data.
+
+We have unknown distances d_i = A1 A_i for i=1..11 (with d_1 = 0? Actually A1 to A1 is zero). But we need distances from A1 to each vertex. Let d_i = length A1A_i for i=2..11. Then we have relation for i from 2 to 10: d_i * d_{i+1} = constant C = 26/5.
+
+Thus we have product of consecutive distances from A1 to vertices around the polygon (except A1) is constant.
+
+Thus we can treat the sequence d_2, d_3, ..., d_11 such that for each adjacent pair (i,i+1) from 2..10, product = C.
+
+Thus we have:
+
+d_2 * d_3 = C
+d_3 * d_4 = C
+...
+d_10 * d_11 = C
+
+This implies that for all i from 2 to 10, d_i * d_{i+1} = C.
+
+From these equations we can deduce that d_i = d_{i+2} (maybe). Indeed from d_i * d_{i+1} = C and d_{i+1} * d_{i+2} = C, dividing we get d_i / d_{i+2} = 1 => d_i = d_{i+2}. So the distances repeat every two steps: d_2 = d_4 = d_6 = d_8 = d_10 = ... and d_3 = d_5 = d_7 = d_9 = d_11.
+
+Thus there are only two distinct distances: let x = d_2 = d_4 = d_6 = d_8 = d_10, and y = d_3 = d_5 = d_7 = d_9 = d_11.
+
+Thus we have pattern: d_2 = x, d_3 = y, d_4 = x, d_5 = y, etc. Let's verify: For i=2: d2*d3 = x*y = C. For i=3: d3*d4 = y*x = C again. So consistent.
+
+Thus we have xy = C = 26/5.
+
+Thus x and y satisfy product constant.
+
+Now we need to compute lengths of polygon edges: A_i A_{i+1} for i=2..10 expressed in terms of x,y, and angle α.
+
+From law of cos: For each triangle with sides d_i, d_{i+1} and included angle α, we have edge length e_i = A_i A_{i+1} = sqrt(d_i^2 + d_{i+1}^2 - 2 d_i d_{i+1} cos α). Since cos α = 12/13, sin α =5/13.
+
+Thus e_i = sqrt(d_i^2 + d_{i+1}^2 - 2 d_i d_{i+1} * (12/13) ).
+
+Given d_i and d_{i+1} are either (x,y) or (y,x) depending on parity.
+
+Since product xy = C, and we may compute expression.
+
+Let’s compute generic: Let a = d_i, b = d_{i+1}, with ab = C.
+
+Then e^2 = a^2 + b^2 - 2ab * (12/13) = a^2 + b^2 - (24/13)ab.
+
+But ab = C = 26/5.
+
+Thus e^2 = a^2 + b^2 - (24/13)*(26/5) = a^2 + b^2 - (24*26)/(13*5) = a^2 + b^2 - (624)/(65) because 24*26=624, 13*5=65. Simplify: 624/65 = divide numerator and denominator by? 624/65 = 9.6? Let's keep fraction.
+
+624/65 simplifies? 624 and 65 share gcd? 65=5*13, 624= 2^4 *3*13? Actually 624= 16*39 = 16*3*13 = 2^4 *3*13. So gcd with 65 (5*13) is 13. So 624/65 = (48*13)/(5*13) = 48/5 after canceling 13. Indeed 624/13=48, 65/13=5 => 48/5. So (24/13)*(26/5) = (24*26)/(13*5) = (624)/(65) = 48/5. Good.
+
+Thus e^2 = a^2 + b^2 - 48/5.
+
+Thus e_i^2 = a^2 + b^2 - 48/5.
+
+Now for each i from 2 to 10, we have either (a,b) = (x,y) or (y,x). Since expression symmetric in a,b (a^2+b^2), e_i^2 is same for all i from 2 to 10, regardless of order. Indeed e_i^2 = x^2 + y^2 - 48/5.
+
+Thus all edges A_i A_{i+1} for i=2..10 have equal length! Let's denote L = sqrt(x^2 + y^2 - 48/5). So there are 9 edges (i=2 to 10 inclusive gives 9 edges) each of length L.
+
+Now the perimeter is sum of all 11 edges: A1A2 + A2A3 + A3A4 + ... + A10A11 + A11A1 = 20.
+
+We know A2A3,..., A10A11 are 9 edges each of length L. So sum of those = 9L.
+
+Thus we have:
+
+A1A2 + A11A1 + 9L = 20.
+
+Thus S := A1A2 + A11A1 = 20 - 9L.
+
+Goal: compute S = A1A2 + A1A11 in the form (m sqrt{n} - p)/q.
+
+Thus we need to find L in terms of x and y, and then maybe find x and y individually from other constraints? We have product xy = C = 26/5.
+
+But we still need another condition to determine x and y (or L). Perhaps we have also the fact that polygon is simple and non-convex, maybe gives sign constraints? Or maybe the interior angle at A1? The sum of angles around A1? Actually A1 is a vertex of polygon, with edges A11A1 and A1A2 meeting at A1. The interior angle at A1 (the angle inside polygon) may be something derived from the sequence of triangles? Possibly we can compute the angle between A1A11 and A1A2 using the known angles between successive rays A1A_i. Since we know angle between A1A_i and A1A_{i+1} is α (with cos=12/13, sin=5/13) for i=2..10 (i.e., between successive vertices from A2 to A11). But we don't know angle between A1A11 and A1A2 (i.e., the angle spanning the wrap-around from A11 back to A2). That angle plus the sum of the intermediate angles (i.e., from A2 to A3, ..., A10 to A11) equals total angle around point A1 (i.e., 360 degrees, or 2π) maybe? Actually the rays from A1 to each vertex A_i (i=2..11) are arranged around A1 in order of polygon vertices. Since polygon vertices are in order A1, A2, ..., A11, the rays A1A2, A1A3, ..., A1A11 appear in that order around A1 (maybe not exactly because polygon may be non-convex causing some rays to be inside/outside?). However given that polygon is simple, the order of vertices around A1 should correspond to the order of polygon: going from A1 to A2 to A3... to A11 and back to A1. The rays from A1 to other vertices will appear in either clockwise or counterclockwise order as we go around polygon. Typically, for a simple polygon, if you list vertices in order, the angles at A1 between consecutive edges (i.e., between A1A11 and A1A2, and between A1A2 and A1A3, etc.) sum to 360 degrees (the full turn) if you consider the exterior angle? Actually interior angle at A1 is the angle inside polygon between edges A1A11 and A1A2 (the two edges incident to A1). The other angles between A1A2 and A1A3, A1A3 and A1A4, ..., A1A10 and A1A11 are not necessarily interior angles of polygon; they are angles formed by A1 and two non-consecutive vertices. However these angles are given as α for i=2..10 (i.e., angle between A1A_i and A1A_{i+1}) for i from 2 to 10.
+
+Thus we have a sequence of rays from A1 to A2, A3, ..., A11 in that order (since polygon order is A1, A2, A3, ..., A11). The angle between successive rays A1A_i and A1A_{i+1} for i=2..10 is α (given). So we know the angle between A1A2 and A1A3 is α, between A1A3 and A1A4 is α, ..., between A1A10 and A1A11 is α. Thus we have 9 such angles each equal to α between consecutive rays from A2 to A11.
+
+Thus the total angle from ray A1A2 to ray A1A11 going through A1A3,...,A1A10 is 9α.
+
+Now what about the angle between A1A11 and A1A2 (the other way around, i.e., the angle that completes the full circle)? There are two angles between those rays: one going the short way (through the intermediate rays) and the other going the long way (the rest of circle). Since polygon is simple, the interior angle at A1 is the angle inside polygon between edges A1A11 and A1A2. Which of the two possible angles corresponds to interior? Typically, if we traverse polygon in order, we go from A11 to A1 to A2. So at vertex A1, the incoming edge is from A11 to A1 (vector A1A11 pointing towards A1? Actually edge A11A1 is directed from A11 to A1; but at vertex A1 we consider the two edges: A1A11 (going from A1 to A11) and A1A2 (going from A1 to A2). The interior angle is the angle you need to turn from the direction of edge A1A11 (pointing away from A1 towards A11) to the direction of edge A1A2 (pointing away from A1 towards A2) while staying inside polygon. Usually if polygon vertices are listed in order (say counterclockwise), then as you go from A11 to A1 to A2, you turn left by the interior angle (if CCW). The direction of edge A1A11 as you approach A1 is from A11 to A1, i.e., vector pointing towards A1; but the edge as a ray from A1 outward is opposite direction: A1 to A11. However interior angle is measured between the inward directions of the edges? Actually standard interior angle at vertex is angle between the two edges as they meet, i.e., between vectors A1A11 (from A1 to A11) and A1A2 (from A1 to A2) if you consider both pointing away from vertex. However the polygon order may give orientation. Regardless, the sum of angles around point A1 formed by the rays to all other vertices (in order) equals 360 degrees if you go full circle. The rays A1A2, A1A3, ..., A1A11 are arranged around A1 in order of polygon vertices (either clockwise or counterclockwise). So the angle between A1A2 and A1A11 going through A1A3,...,A1A10 is the sum of the 9 intermediate angles: 9α. The other angle (the reflex angle) going the other way (directly from A1A11 to A1A2 without passing through intermediate rays) is 360° - 9α.
+
+Which of these corresponds to interior angle at A1? It depends on whether polygon is convex or non-convex at A1. If polygon is convex at A1, interior angle < 180°, and the rays A1A2 and A1A11 are adjacent in the order of vertices around A1 (i.e., there is no other vertex between them in the circular order). But here we have many other vertices between A2 and A11 in the order (A3,...,A10). So A2 and A11 are not adjacent in the cyclic order of rays from A1; there are many vertices between them. Thus the angle between A1A2 and A1A11 that goes through the intermediate rays is large (9α). The other angle (the complement) is small (360-9α). Since polygon is non-convex overall, maybe at A1 the interior angle is the small one (reflex? Actually interior angle >180 for reflex vertex; non-convex means at least one interior angle >180). But we don't know which vertex is reflex. However given that there are many vertices between A2 and A11 in order around A1, likely the polygon winds around A1 multiple times? Actually simple polygon cannot have self-intersections; the vertices around A1 must be arranged such that the polygon does not intersect. If we have many vertices between A2 and A11 in order of rays from A1, the polygon edges A1A2 and A1A11 are not adjacent in polygon; they are separated by many other vertices. This suggests that the polygon may be star-shaped or something.
+
+Nevertheless, we may be able to determine the angle between A1A2 and A1A11 using the fact that the polygon closes: after going from A1 to A2,..., to A11, back to A1, the sum of turning angles (exterior angles) equals 360°. However we only know angles at A1 between successive vertices (except for the gap between A11 and A2). Perhaps we can use the fact that the sum of interior angles of an n-gon is (n-2)*180° = (11-2)*180 = 9*180 = 1620°. But we don't know individual interior angles except maybe at A1 we can relate to the given angles.
+
+Alternatively, maybe we can compute the length of A1A2 and A1A11 using law of cos in triangles A1 A2 A11? Actually triangle A1 A2 A11 has vertices A1, A2, A11. We know lengths A1A2 (= d_2? Wait A1A2 = distance from A1 to A2 = d_2 = x), and A1A11 = d_11 = y (since d_11 = y per pattern: d_11 corresponds to index 11 which is odd? Let's check: we had d_2=x, d_3=y, d_4=x, d_5=y,... So indices: even indices correspond to x, odd indices >=3 correspond to y? Actually index 2 even -> x, 3 odd -> y, 4 even -> x, 5 odd -> y, ... up to 10 even -> x, 11 odd -> y. So indeed d_2 = x, d_11 = y (since 11 odd). So A1A2 = x, A1A11 = y.
+
+Thus S = x + y.
+
+Thus we need to compute x+y given product xy = 26/5 and some other condition that determines x+y (or L). We have L^2 = x^2 + y^2 - 48/5.
+
+Thus L^2 = (x+y)^2 - 2xy - 48/5 = (x+y)^2 - 2*(26/5) - 48/5 = (x+y)^2 - (52/5 + 48/5) = (x+y)^2 - (100/5) = (x+y)^2 - 20.
+
+Thus L^2 = (x+y)^2 - 20.
+
+Thus L = sqrt((x+y)^2 - 20). Since lengths positive, L = sqrt(S^2 - 20) where S = x+y.
+
+Now perimeter condition: 9L + S = 20.
+
+Thus 9 * sqrt(S^2 - 20) + S = 20.
+
+We can solve for S.
+
+Let S = x+y > 0.
+
+Equation: 9 sqrt(S^2 - 20) + S = 20 => 9 sqrt(S^2 - 20) = 20 - S => sqrt(S^2 - 20) = (20 - S)/9.
+
+Square both sides: S^2 - 20 = ( (20 - S)^2 ) / 81.
+
+Multiply both sides by 81: 81(S^2 - 20) = (20 - S)^2.
+
+Expand: 81 S^2 - 1620 = (S - 20)^2? Actually (20 - S)^2 = (S - 20)^2 = S^2 - 40S + 400.
+
+Thus:
+
+81 S^2 - 1620 = S^2 - 40S + 400
+
+Bring all to one side:
+
+81 S^2 - S^2 + 40S - 400 - 1620 = 0 => (80 S^2) + 40S - 2020 = 0? Wait compute: -1620 - 400 = -2020? Actually we have -1620 on left, moving right side terms to left: 81S^2 -1620 - S^2 + 40S - 400 = 0 => (81S^2 - S^2) + 40S + (-1620 - 400) = 0 => 80S^2 + 40S - 2020 = 0.
+
+Divide by 20: 4S^2 + 2S - 101 = 0? Actually 80/20=4, 40/20=2, -2020/20=-101. Yes.
+
+Thus quadratic: 4S^2 + 2S - 101 = 0.
+
+Solve: S = [ -2 ± sqrt(4 + 4*4*101) ] / (2*4) = [ -2 ± sqrt(4 + 1616) ] / 8 = [ -2 ± sqrt(1620) ] / 8.
+
+Compute sqrt(1620) = sqrt(162*10) = sqrt(162)*sqrt(10) = sqrt(81*2)*sqrt(10) = 9*sqrt(2)*sqrt(10) = 9*sqrt(20) = 9*sqrt(4*5) = 9*2*sqrt5 = 18 sqrt5? Wait check: 1620 = 162*10 = (81*2)*10 = 81*20 = 81*20 => sqrt = 9*sqrt(20) = 9*sqrt(4*5)=9*2*sqrt5=18 sqrt5. Indeed sqrt(1620) = sqrt(162*10) = sqrt(162)*sqrt(10) = (9*sqrt2)*(sqrt10) = 9*sqrt20 = 9*2*sqrt5 = 18 sqrt5. Yes.
+
+Thus sqrt(1620) = 18 sqrt5.
+
+Thus S = [ -2 ± 18 sqrt5 ] / 8.
+
+Since S > 0, we take the plus: S = (-2 + 18 sqrt5)/8 = (18 sqrt5 - 2)/8 = simplify dividing numerator and denominator by 2: (9 sqrt5 - 1)/4.
+
+Thus S = (9 sqrt5 - 1)/4.
+
+Thus A1A2 + A1A11 = S = (9 sqrt5 - 1)/4.
+
+Now the problem states answer is of form (m sqrt{n} - p)/q with m,n,p,q positive integers, n not divisible by square of any prime, and no prime divides all of m,p,q. Here we have (9 sqrt5 - 1)/4 => m=9, n=5, p=1, q=4. Check conditions: n=5 not divisible by any square prime (5 is prime). No prime divides all of m=9, p=1, q=4: gcd(9,1,4)=1. So satisfies.
+
+Thus m+n+p+q = 9+5+1+4 = 19.
+
+Thus answer: \boxed{19}.
+
+But we need to double-check that our derivation is correct and that there are no hidden assumptions (like sign of sqrt, orientation, non-convex condition affecting which root we choose). Let's verify steps thoroughly.
+
+Given: For each i from 2 to 10, area of triangle A_i A1 A_{i+1} = 1, and cos(angle A_i A1 A_{i+1}) = 12/13.
+
+Thus angle α is acute with cos=12/13, sin=5/13.
+
+Area formula: (1/2) * A1A_i * A1A_{i+1} * sin α = 1 => product = 2/sin α = 2/(5/13) = 26/5.
+
+Thus d_i * d_{i+1} = 26/5.
+
+Thus for i from 2 to 10 inclusive.
+
+Now we deduced d_i = d_{i+2}. Let's verify: From d_i * d_{i+1} = C and d_{i+1} * d_{i+2} = C => dividing: (d_i * d_{i+1})/(d_{i+1} * d_{i+2}) = 1 => d_i/d_{i+2} = 1 => d_i = d_{i+2} for i from 2 to 9? Actually i runs 2..10 for first equation, and i+1 runs 3..11 for second? Wait we need to be careful: we have equations for i=2..10: d_i * d_{i+1} = C.
+
+Thus we have for i=2: d2*d3=C
+i=3: d3*d4=C
+...
+i=10: d10*d11=C.
+
+Thus we have overlapping equations: For any i from 2 to 9, we have both d_i*d_{i+1}=C and d_{i+1}*d_{i+2}=C. So we can divide to get d_i = d_{i+2} for i=2..9. This yields d2 = d4 = d6 = d8 = d10; and d3 = d5 = d7 = d9 = d11. Also we might get d1? Not needed.
+
+Thus pattern holds.
+
+Thus d2 = d4 = d6 = d8 = d10 = x; d3 = d5 = d7 = d9 = d11 = y.
+
+Thus product xy = C = 26/5.
+
+Now compute length of edge A_i A_{i+1} for i=2..10.
+
+Edge between A_i and A_{i+1} uses vertices i and i+1. For i from 2 to 10, the pair (i,i+1) will be one of these patterns: (2,3): (x,y); (3,4): (y,x); (4,5): (x,y); etc. So indeed each edge uses one x and one y (since consecutive indices alternate parity). So each edge length L = sqrt(x^2 + y^2 - 2xy cos α) with cos α =12/13.
+
+We computed L^2 = x^2 + y^2 - 2xy*(12/13) = x^2 + y^2 - (24/13)xy.
+
+Plug xy = 26/5 => L^2 = x^2 + y^2 - (24/13)*(26/5) = x^2 + y^2 - (24*26)/(65) = x^2 + y^2 - (624/65) = x^2 + y^2 - (48/5) after simplification.
+
+Thus L^2 = x^2 + y^2 - 48/5.
+
+Now compute (x+y)^2 = x^2 + y^2 + 2xy = x^2 + y^2 + 2*(26/5) = x^2 + y^2 + 52/5.
+
+Thus x^2 + y^2 = (x+y)^2 - 52/5.
+
+Plug into L^2: L^2 = ( (x+y)^2 - 52/5 ) - 48/5 = (x+y)^2 - (52/5+48/5) = (x+y)^2 - 100/5 = (x+y)^2 - 20.
+
+Thus L = sqrt( S^2 - 20 ), where S = x+y.
+
+Now perimeter: sum of all edges = A1A2 + A2A3 + ... + A10A11 + A11A1.
+
+We have edges: A1A2 = d2 = x; A11A1 = d11 = y; edges A2A3 through A10A11 are 9 edges each of length L.
+
+Thus perimeter = x + y + 9L = S + 9L = 20.
+
+Thus equation: S + 9 sqrt(S^2 - 20) = 20.
+
+Solve: 9 sqrt(S^2 - 20) = 20 - S => sqrt(S^2 - 20) = (20 - S)/9.
+
+Square: S^2 - 20 = ( (20 - S)^2 ) / 81.
+
+Multiply: 81(S^2 - 20) = (20 - S)^2.
+
+Compute RHS: (20 - S)^2 = S^2 - 40S + 400.
+
+Thus: 81S^2 - 1620 = S^2 - 40S + 400 => bring all: 81S^2 - S^2 + 40S - 400 - 1620 = 0 => 80S^2 + 40S - 2020 = 0 => divide 20: 4S^2 + 2S - 101 = 0.
+
+Solve: S = [-2 ± sqrt(4 + 1616)]/(8) = [-2 ± sqrt(1620)]/8.
+
+sqrt(1620) = sqrt(162*10) = sqrt(81*2*10) = 9*sqrt(20) = 9*2*sqrt5 = 18 sqrt5.
+
+Thus S = (-2 + 18 sqrt5)/8 or (-2 - 18 sqrt5)/8 (negative). Positive: (-2 + 18 sqrt5)/8 = (18 sqrt5 - 2)/8 = divide numerator and denominator by 2: (9 sqrt5 - 1)/4.
+
+Thus S = (9 sqrt5 - 1)/4.
+
+Now check if S positive: sqrt5 ~2.236, 9*2.236=20.124, minus 1 =19.124, divided by 4 =4.781. So S ~4.78.
+
+Thus L = sqrt(S^2 -20) = sqrt( ( (9 sqrt5 -1)/4 )^2 -20 ). Compute S^2: ((9 sqrt5 -1)^2)/16 = (81*5 -2*9 sqrt5 +1)/16? Actually (a-b)^2 = a^2 -2ab +b^2: (9 sqrt5)^2 =81*5=405; -2*9 sqrt5*1 = -18 sqrt5; +1^2=+1 => numerator = 405 -18 sqrt5 +1 = 406 -18 sqrt5. So S^2 = (406 -18 sqrt5)/16 = simplify divide numerator and denominator by 2: (203 -9 sqrt5)/8.
+
+Thus S^2 = (203 - 9 sqrt5)/8.
+
+Now S^2 -20 = (203 -9 sqrt5)/8 -20 = (203 -9 sqrt5 -160)/8 = (43 -9 sqrt5)/8.
+
+Thus L = sqrt( (43 -9 sqrt5)/8 ). Need to verify that this is positive. Compute approximate: sqrt5≈2.23607, 9*sqrt5≈20.1246, 43 -20.1246=22.8754, /8 =2.8594, sqrt ≈1.691. So L≈1.691.
+
+Then 9L≈15.219, plus S≈4.781 gives total ≈20.0 (15.219+4.781=20.0). Good.
+
+Now we should also verify that x and y are positive and satisfy product xy =26/5=5.2 and sum S≈4.78. Solve for x,y: they are roots of t^2 - S t + P =0 where P=26/5=5.2. So discriminant = S^2 -4P = (S^2) - 4*(26/5) = S^2 - 104/5. Compute S^2 = (203 -9 sqrt5)/8 ≈ (203 -20.1246)/8 =182.8754/8=22.8594. Then subtract 104/5 =20.8 => discriminant ≈2.0594 >0. So roots real positive.
+
+Thus x,y positive.
+
+Now check if any other constraints from polygon being simple and non-convex affect sign of sqrt or choice of root. We solved equation with sqrt positive. The equation gave S = (9 sqrt5 -1)/4. The alternative root would be negative (since -2 - 18 sqrt5 <0) gives S negative, not possible as sum of lengths. So unique positive solution.
+
+Thus answer seems correct.
+
+But we should double-check if any assumptions about ordering of vertices could affect which edges correspond to which product. We assumed that d_i * d_{i+1} = C for i=2..10. That came from area condition: area of triangle A_i A1 A_{i+1} = 1. Yes.
+
+We used law of cos to compute edge length. That's correct.
+
+Now we must consider whether the polygon might be oriented such that some of those triangles have angle >180? But area formula uses sin of angle; area is positive regardless of orientation if we take absolute value. The given area is 1 (positive). The cosine given is 12/13 positive, implying angle acute (<90°). So the angle between vectors A1A_i and A1A_{i+1} is acute. So the points A_i and A_{i+1} lie on same side of line through A1? Actually if angle at A1 is acute (<90°), then the two vectors point in directions that are less than 90° apart. So the vertices A_i and A_{i+1} are located in a narrow wedge around A1.
+
+Given we have many such acute angles chained, the total angle from A2 to A11 via intermediate vertices is 9α, where α = arccos(12/13). Compute α: cos α =12/13 => α ≈ arccos(0.9230769) ≈ 22.62°? Actually cos 22.62° ≈0.923? Let's compute: cos 22.62° =0.923? Yes approximate. sin α =5/13≈0.3846 => α≈22.62°. So 9α ≈ 9*22.62 = 203.58°, which is >180°, less than 360°. So the sum of those nine acute angles is about 203.6°, which is >180°, meaning the rays from A1 to A2 through A11 sweep more than a half-turn. So the angle from A1A2 to A1A11 going through A3...A10 is about 203.6°, which is >180°, thus the smaller angle between A1A2 and A1A11 (the other way) is 360-203.6=156.4°, which is still >180? Actually 156.4° <180°, so it's less than 180°. Wait compute: 360 - 203.58 =156.42°, which is <180°. So the smaller angle between A1A2 and A1A11 is about 156.4°, which is obtuse (>90 but <180). So interior angle at A1 could be either the large angle (203.6°) or the small angle (156.4°). Since interior angle of a simple polygon is always less than 180° for convex vertices, but can be >180° for reflex vertices (non-convex). So if the interior angle at A1 is the larger one (203.6°), that would be >180°, making A1 a reflex vertex. If it's the smaller one (156.4°), it's convex (<180°). The polygon is said to be non-convex overall, meaning at least one vertex is reflex (>180°). It doesn't specify which vertex is reflex; could be A1 or another. So both possibilities are possible. However our derivation did not use interior angle at A1; we only used sum of edges and product relations. So we didn't need to decide.
+
+Now we should verify that the computed S yields positive lengths for x and y and that the polygon can be simple (non-self-intersecting) with those parameters. Probably yes.
+
+Now double-check if any other constraints like the polygon being simple might impose that the sum of angles around A1 (full turn) must be 360°, which is automatically satisfied because we have the angles between successive rays: we have 9 angles α between A2->A3,...,A10->A11, plus the angle between A11 and A2 (the wrap-around) which we can call β. Then total sum of angles around point A1 (full circle) = 9α + β = 360°. So β = 360° - 9α.
+
+We can compute β using known α: cos α =12/13, sin α=5/13. Compute α exactly? Maybe we can find cos β or something. But we don't need.
+
+Now note that the interior angle at A1 is either β or 360° - β depending on orientation (which side is interior). If polygon is oriented such that interior lies on the same side as the turning direction, we could compute interior angle = β if the polygon is oriented such that the turn from edge A1A11 to A1A2 going through the interior is β. Or interior angle = 360° - β if the interior is the other side. Since we don't know orientation, interior angle could be either β or 360-β. But we do know polygon is non-convex, meaning at least one interior angle >180°. It could be that β >180° or 360-β >180°. Let's compute β = 360 - 9α. With α≈22.62°, 9α≈203.58°, β≈156.42° (<180). So β <180. Then 360-β≈203.58° (>180). So the reflex angle would be 360-β. So if interior angle at A1 is the larger one (360-β), then A1 is reflex (>180). If interior angle is β, then A1 is convex (<180). Since polygon is non-convex, at least one vertex is reflex; could be A1 or another. So either case possible; we don't need to decide.
+
+Now we might want to verify that x and y computed from S and P are consistent with the geometry: distances from A1 to vertices alternating x,y. Since x and y are positive, we can imagine placing points on rays from A1 at distances alternating x,y, with angles between consecutive rays = α. This yields a polygonal chain from A2 to A11 that goes around A1, making a spiral-like shape? Actually if you start at A2 at distance x from A1, then rotate by α to get to A3 at distance y, then rotate by α to get to A4 at distance x, etc. After 9 steps (from A2 to A11) you will have rotated total angle 9α ≈203.6°, and distance at A11 will be y (since after odd number of steps? Starting at A2 (index 2 even -> x), after each step parity flips, so after 9 steps (from 2 to 11 inclusive? Actually number of steps from A2 to A11 is 9 steps: A2->A3 (1), A3->A4 (2), ..., A10->A11 (9). Starting with parity even (x) at A2, after odd number of steps you end at odd parity (y) at A11. So indeed A11 distance = y. So the chain of points A2,...,A11 lies on a logarithmic spiral? Actually constant product of distances? Not exactly.
+
+Now the polygon edges are the chords between consecutive points on these rays. We computed that all those chords have equal length L.
+
+Now the polygon closes by connecting A11 back to A1 (edge length y) and A1 to A2 (edge length x). So we have a polygon that goes from A1 to A2 (distance x), then follows the chain A2->A3->...->A11 (each chord length L), then returns from A11 to A1 (distance y). So shape is like a "fan" from A1 to the chain, then back.
+
+Now we need to verify that this polygon is simple (non-self-intersecting). Likely for the computed parameters it is simple and non-convex (maybe self-intersecting? but given constraints, it should be simple). We can trust problem's statement.
+
+Thus answer is 19.
+
+But before finalizing, double-check if any misinterpretation: The polygon has 11 sides, vertices A1 A2 ... A11 in order. The area of triangle A_i A1 A_{i+1} =1 for i=2..10. That's 9 triangles. Cos of angle A_i A1 A_{i+1}=12/13 for same i.
+
+Thus we used that.
+
+Now we might check if any other triangles like A_1 A_2 A_3? Not given.
+
+Now we should verify if any assumption about orientation of angle matters: The area formula uses absolute value of sin of angle. Since area given is positive 1, and cos given positive 12/13, we deduced sin =5/13 (positive). Could sin be negative? No, sin of angle between two vectors is always nonnegative if we take the smaller angle (0 to π). Actually the angle between two vectors is defined as the smaller angle between them, ranging from 0 to π, and its sine is nonnegative. So sin α = +5/13. So fine.
+
+Now we used law of cos with cos α =12/13. That is correct for the angle between the vectors A1A_i and A1A_{i+1}. The side opposite that angle is A_i A_{i+1}. So law of cos: |A_iA_{i+1}|^2 = |A1A_i|^2 + |A1A_{i+1}|^2 - 2|A1A_i||A1A_{i+1}| cos α. Since cos α positive, the term subtracts.
+
+Thus correct.
+
+Now we used product of distances constant from area. Good.
+
+Now we found recurrence d_i = d_{i+2}. Check: from d_i d_{i+1} = C and d_{i+1} d_{i+2} = C, dividing yields d_i = d_{i+2}. Works for i from 2 to 9 inclusive. This gives pattern as described.
+
+Now check for i=10: we have d10 d11 = C, and we also have d9 d10 = C? Actually from i=9: d9 d10 = C. So we also get d9 = d11? Wait from i=9: d9 d10 = C; from i=10: d10 d11 = C => dividing yields d9 = d11. So d9 = d11, consistent with pattern: d9 (index 9 odd) = y, d11 (odd) = y. So pattern holds for all.
+
+Thus we have exactly two unknowns x and y.
+
+Now compute S and L.
+
+Now perimeter: we assumed edges A2A3 through A10A11 are 9 edges. Let's count: vertices from A2 to A11 inclusive: there are 10 vertices (A2,...,A11). Edges between them: A2A3, A3A4, ..., A10A11. That's (11-2) =9 edges. Yes.
+
+Thus perimeter = A1A2 + (sum of 9 edges) + A11A1 = x + y + 9L = S + 9L =20.
+
+Thus equation.
+
+Now we solved to get S.
+
+Now final answer: (9 sqrt5 -1)/4 => m=9, n=5, p=1, q=4 => sum = 9+5+1+4=19.
+
+Thus answer: \boxed{19}.
+
+We should also check if any simplification could reduce fraction further? (9 sqrt5 -1)/4 is already in simplest terms: numerator and denominator share no common factor? 9,1,4 gcd=1. So fine.
+
+Thus final answer: 19.
+
+Now produce final output with reasoning and answer in box.
+
+Thus final: \boxed{19}.
+
+===== RESPONSE =====
+
+
+We are given an 11-sided simple polygon \(A_1A_2\ldots A_{11}\) with the properties:
+
+* For \(2\le i\le 10\), \(\triangle A_iA_1A_{i+1}\) has area \(1\).
+* For \(2\le i\le 10\), \(\cos(\angle A_iA_1A_{i+1}) = \frac{12}{13}\).
+* The perimeter is \(20\).
+
+Let \(d_i = A_1A_i\) for \(i=2,\dots,11\).  
+From the area formula,
+\[
+\frac12 d_i d_{i+1}\sin\alpha =1,\qquad \sin\alpha = \sqrt{1-\left(\frac{12}{13}\right)^2}= \frac5{13},
+\]
+so
+\[
+d_i d_{i+1}= \frac{2}{\sin\alpha}= \frac{2}{5/13}= \frac{26}{5}=C.
+\]
+
+From the cosine condition, \(\cos\alpha=\frac{12}{13}\).
+
+For \(i=2,\dots,9\) we have both \(d_i d_{i+1}=C\) and \(d_{i+1} d_{i+2}=C\); dividing gives \(d_i=d_{i+2}\). Hence
+\[
+d_2=d_4=d_6=d_8=d_{10}=x,\qquad d_3=d_5=d_7=d_9=d_{11}=y,
+\]
+with \(xy=C=\frac{26}{5}\).
+
+Now consider a side \(A_iA_{i+1}\) for \(2\le i\le10\). Its endpoints have distances \(x\) and \(y\) from \(A_1\) (in either order). By the law of cosines,
+\[
+|A_iA_{i+1}|^2 = x^2+y^2-2xy\cos\alpha = x^2+y^2-\frac{24}{13}xy.
+\]
+Since \(xy=\frac{26}{5}\),
+\[
+|A_iA_{i+1}|^2 = x^2+y^2-\frac{24}{13}\cdot\frac{26}{5}=x^2+y^2-\frac{48}{5}.
+\]
+Thus all nine sides \(A_2A_3,\dots,A_{10}A_{11}\) have equal length
+\[
+L=\sqrt{x^2+y^2-\frac{48}{5}}.
+\]
+
+The perimeter is
+\[
+A_1A_2 + (A_2A_3+\cdots+A_{10}A_{11}) + A_{11}A_1 = x+y+9L = S+9L =20,
+\]
+where \(S=x+y\).
+
+Express \(L\) in terms of \(S\):
+\[
+S^2 = x^2+y^2+2xy \;\Longrightarrow\; x^2+y^2 = S^2-2xy = S^2-\frac{52}{5},
+\]
+so
+\[
+L^2 = (S^2-\frac{52}{5})-\frac{48}{5}=S^2-\frac{100}{5}=S^2-20,
+\quad L=\sqrt{S^2-20}.
+\]
+
+Hence
+\[
+S+9\sqrt{S^2-20}=20.
+\]
+Isolate the square root:
+\[
+9\sqrt{S^2-20}=20-S \;\Longrightarrow\; \sqrt{S^2-20}= \frac{20-S}{9}.
+\]
+Square both sides:
+\[
+S^2-20 = \frac{(20-S)^2}{81}
+\;\Longrightarrow\; 81(S^2-20) = (20-S)^2.
+\]
+Expanding,
+\[
+81S^2-1620 = S^2-40S+400
+\;\Longrightarrow\; 80S^2+40S-2020=0
+\;\Longrightarrow\; 4S^2+2S-101=0.
+\]
+Solve:
+\[
+S = \frac{-2\pm\sqrt{4+4\cdot4\cdot101}}{8}
+   = \frac{-2\pm\sqrt{1620}}{8}
+   = \frac{-2\pm 18\sqrt5}{8}.
+\]
+Since \(S>0\), we take the plus sign:
+\[
+S = \frac{-2+18\sqrt5}{8}= \frac{9\sqrt5-1}{4}.
+\]
+
+Thus
+\[
+A_1A_2+A_1A_{11}= \frac{9\sqrt5-1}{4}
+\]
+which is of the form \(\frac{m\sqrt{n}-p}{q}\) with \(m=9,\;n=5,\;p=1,\;q=4\).  
+Therefore
+\[
+m+n+p+q = 9+5+1+4 = 19.
+\]
+
+\[
+\boxed{19}
+\]

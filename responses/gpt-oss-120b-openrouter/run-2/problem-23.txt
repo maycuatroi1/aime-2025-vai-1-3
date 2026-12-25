@@ -1,0 +1,491 @@
+series: gpt-oss-120b, OpenRouter (DeepInfra)
+model reported by the API: openai/gpt-oss-120b
+request id: gen-1798225140-bbKmSpVL65FIdxxaLmmZ
+run: 2
+problem: 23
+started: 2026-12-26 01:58:59+07:00
+finished: 2026-12-26 02:03:46+07:00
+tokens in: 363
+tokens out: 7878
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 117000
+system prompt: none
+answer: 610
+expected: 610
+correct: yes
+
+===== REASONING =====
+We need to count N up to 1000 where greedy algorithm yields optimal coin count for denominations {1,10,25}. This is classic coin system (US denominations 1,5,10,25 but missing 5). Need to check optimality.
+
+Greedy algorithm: at each step use max coin <= remaining. For these denominations, greedy may fail for some amounts (like 30? Let's test). Greedy for 30: 25 + 1*5? Actually can't exceed: after 25, remainder 5, but we don't have 5-cent, so we use 1-cent coins: 5 ones. Total 6 coins (1 quarter, 5 pennies). But optimal would be three 10-cent coins = 3 coins. So fails for 30. So many failures.
+
+We need to characterize N where greedy is optimal.
+
+Let’s define optimal coin count min number of coins to make N with denominations 1,10,25. Since 1-cent coin always possible.
+
+We can view as integer programming: minimize a+b+c subject to a +10b +25c = N, a,b,c nonnegative integers.
+
+Greedy algorithm solution: c = floor(N/25). remainder r1 = N -25c. b = floor(r1/10). remainder r2 = r1 -10b = N -25c -10b. a = r2.
+
+Number of coins G(N) = c + b + a.
+
+We need to see if any other solution gives fewer coins.
+
+We can try to analyze when greedy fails. Typically failures happen when using one less quarter and more dimes/pennies reduces total coins.
+
+Consider any optimal solution with c' quarters (maybe less than greedy c). If c' = c, then greedy is optimal for that c? Not necessarily, could be different b/a distribution.
+
+But we can consider that denominations are not canonical for greedy; need to find counterexamples. Known fact: coin system is canonical (greedy optimal) if for each coin value v_i, the optimal representation of (v_{i+1} -1) uses greedy. However that condition may not hold here? Let's test: coin values sorted: 1,10,25. Need to test optimality for 24 (v_{2} -1) =9? Actually v2=10, so v2-1=9. Greedy for 9: 0 quarters, 0 dimes, 9 pennies =9 coins. Optimal is 9 pennies (since cannot use dimes). So okay.
+
+Next test for v3-1 =24. Greedy: floor(24/25)=0, remainder 24, floor(24/10)=2 dimes (20), remainder 4 pennies => total 6 coins. Could there be better? Use 1 quarter? can't exceed 24. So optimal is 2 dimes +4 pennies =6 coins. So that works.
+
+But condition also includes checking for amounts v_{i+1} + v_i -1? Not sure.
+
+Anyway we need enumeration up to 1000.
+
+We can compute via reasoning: For each N, we can compare G(N) with optimal. Since we can't compute programmatically, we can analyze pattern.
+
+Let’s denote remainder after quarters: r = N mod 25 (0..24). Greedy uses c = floor(N/25), then b = floor(r/10), a = r -10b.
+
+Thus G = floor(N/25) + floor(r/10) + (r mod 10). Since a = r mod 10.
+
+So G = floor(N/25) + floor(r/10) + (r mod 10).
+
+Now any alternative solution could replace some quarters with dimes and pennies to reduce count. Since a quarter counts as 1 coin worth 25; could be replaced by up to 3 dimes (30) but need to keep total N same. For example, replace 1 quarter with 2 dimes +5 pennies? That's 7 coins vs 1, not good. To reduce coin count, you would replace quarters with dimes possibly if remainder after quarters is large causing many pennies.
+
+Observation: Greedy may fail when remainder r is between 15 and 24? Let's test.
+
+Take N=30: c=1, r=5, b=0, a=5 => G=1+0+5=6. Alternative: use 0 quarters, b=3, a=0 => total 3 <6. So failure.
+
+Here r=5 but still fails because using fewer quarters (0) allowed using more dimes (3) and fewer pennies.
+
+So failure can happen when having a quarter leads to many pennies, and dropping a quarter allows extra dimes to replace those pennies (and maybe some quarters). So we need to compare optimal coin count for given N.
+
+General approach: For each N, optimal solution will have some number of quarters c_opt (0..floor(N/25)). For each possible c, the remaining amount M = N -25c must be formed with dimes and pennies. Minimal coins for M using dimes (value 10) and pennies is: floor(M/10) + (M mod 10). That's same as greedy for remainder (since only two denominations, greedy is optimal). Indeed for denominations 1 and 10, greedy optimal. So given c, optimal total coins = c + floor(M/10) + (M mod 10).
+
+Thus overall optimal min over c of f(c) = c + floor((N-25c)/10) + (N-25c) mod 10, where c integer 0..floor(N/25).
+
+Greedy chooses c_g = floor(N/25). So need to see if any smaller c gives lower f.
+
+Define N = 25c_g + r, 0≤r≤24.
+
+Consider c = c_g - k, where k≥1, such that c≥0. Then M = N -25(c_g - k) = r +25k.
+
+Compute f(c_g - k) = (c_g - k) + floor((r+25k)/10) + (r+25k) mod 10.
+
+Let’s compute G = f(c_g) = c_g + floor(r/10) + r mod 10.
+
+We need to see if for some k, f(c_g - k) < G.
+
+Define Δ(k) = G - f(c_g - k). Greedy succeeds if Δ(k) ≤0 for all k.
+
+Compute f(c_g - k) = c_g - k + floor((r+25k)/10) + ((r+25k) mod 10).
+
+Let’s write s = r+25k. Write s = 10q + t, with 0≤t≤9. Then floor(s/10)=q, mod=t.
+
+Thus f = c_g - k + q + t = c_g + (q + t - k).
+
+G = c_g + floor(r/10) + (r mod 10) = c_g + (q0 + t0) where q0 = floor(r/10), t0 = r mod 10.
+
+Thus Δ(k) = (q0 + t0) - (q + t - k) = (q0 + t0) - (q + t) + k.
+
+So Δ(k) = k - ( (q + t) - (q0 + t0) ).
+
+Let Δ = G - f = k - (extra coins saved by dropping k quarters). Need Δ >0 for failure (i.e., f smaller). So failure occurs when (q + t) - (q0 + t0) > k, i.e., the coins needed for remainder after reducing quarters exceeds original remainder coin count by more than k.
+
+Define deltaCoins(k) = (q + t) - (q0 + t0) = (floor((r+25k)/10) + (r+25k) mod 10) - (floor(r/10) + r mod 10). This is increase in number of coins needed for the remainder when we add 25k to the remainder.
+
+We need deltaCoins(k) > k for failure.
+
+Because G - f = k - deltaCoins(k). Greedy optimal iff for all k, deltaCoins(k) ≥ k (so G - f ≤0). Wait if deltaCoins(k) ≥ k then k - deltaCoins(k) ≤0 => G - f ≤0 => G ≤ f meaning greedy not worse (optimal). If there exists k with deltaCoins(k) < k then greedy worse.
+
+Thus we need to find N where for some k (1..c_g) we have deltaCoins(k) ≤ k-1 (i.e., <k). Equivalent: deltaCoins(k) < k.
+
+Compute deltaCoins(k). Let's evaluate function h(s) = floor(s/10) + (s mod 10). For integer s≥0. h(s) = number of coins using 10 and 1 for amount s.
+
+We can compute h(s) = q + t where s=10q + t, t 0..9. So h(s)= q + t.
+
+Thus h(s) = (s - t)/10 + t = s/10 + (9/10) t? Not linear. Let's just compute.
+
+Now deltaCoins(k) = h(r+25k) - h(r).
+
+We need to see when h increases by less than k.
+
+Observation: Adding 25 to amount typically adds about 2.5 dimes? Actually 25 = 2 dimes +5 pennies which would be 7 coins vs 1 quarter if we had quarter coin; but we are measuring using only dimes and pennies, so adding 25 increases coin count by? Let's compute h(x+25) - h(x) for various x mod 10 etc.
+
+Let's compute h(s) formula: if s =10q + t, then h(s) = q + t.
+
+So h(s+25) = h(10q + t + 25) = h(10(q+2) + (t+5)). Since 25 = 20+5. So s+25 = 10(q+2) + (t+5). If t+5 <10, then new q' = q+2, t' = t+5, h = (q+2) + (t+5) = q + t + 7. If t+5 ≥10 (i.e., t≥5), then we have carry: s+25 = 10(q+3) + (t-5). Then h = (q+3)+(t-5) = q + t -2.
+
+Interesting! So adding 25 can either increase h by 7 (when t ≤4) or decrease h by 2 (when t ≥5). Let's verify with example: r=5 (t=5), h(r)=0 +5 =5. Adding 25 => s=30 (q=3,t=0) => h=3+0=3, which is decrease by 2. Indeed h decreased from 5 to 3.
+
+Thus deltaCoins(1) = h(r+25) - h(r) is either +7 (if r mod 10 ≤4) or -2 (if r mod 10 ≥5). Since r ≤24, we can list possibilities.
+
+Now deltaCoins(k) for larger k can be computed iteratively; each addition of 25 may add 7 or -2 depending on current t.
+
+Essentially, as we add multiples of 25, the t cycles through mod 10.
+
+Let's analyze using representation: start with r = 10q0 + t0, t0 in 0..9 but r up to 24 so q0 is 0 or 1 (since 0-9 q0=0, 10-19 q0=1, 20-24 q0=2?). Actually 20-24 have q0=2, t0=0..4.
+
+We need to compute h(r+25k). Equivalent to compute q_k and t_k after adding 25k.
+
+We can think of adding 25 each step transforms (q,t) as:
+
+If t ≤4: (q,t) → (q+2, t+5) (no carry)
+
+If t ≥5: (q,t) → (q+3, t-5) (carry)
+
+Thus each step changes t by +5 modulo 10, and q by either +2 or +3 accordingly.
+
+So after k steps, t = (t0 + 5k) mod 10, and q = q0 + 2k + number_of_carries, where a carry occurs each time the intermediate t before addition is ≥5. But that's exactly when (t0 + 5(j-1)) mod 10 ≥5 for step j.
+
+Number of carries = count of j =1..k such that t_{j-1} ≥5.
+
+Thus q_k = q0 + 2k + C, where C = number of carries.
+
+Then h = q_k + t_k = q0 + 2k + C + t_k.
+
+Now h(r) = q0 + t0.
+
+Thus deltaCoins(k) = h(r+25k) - h(r) = (2k + C) + (t_k - t0).
+
+Since t_k = (t0 +5k) mod 10.
+
+Let’s denote D = t_k - t0, which may be negative (if wrap). But D ≡ 5k (mod10). Actually D = ((t0 +5k) mod10) - t0.
+
+We can write D = 5k - 10 * floor((t0 +5k)/10). Since floor addition gives number of times we crossed 10.
+
+Now number of carries C is exactly the number of times t_{j-1} ≥5, which is also equal to number of times during the process when before adding 5 we had t≥5. Equivalent to number of j where (t0 +5(j-1)) mod10 ≥5.
+
+Observation: The sequence of t before each addition cycles through values: t0, t0+5 mod10, t0+10 mod10 (=t0), etc. Since adding 5 mod10 toggles between two values? Actually 5 mod10 has order 2: adding 5 twice adds 10 ≡0 mod10. So sequence alternates between t0 and t0+5 (mod10). So there are only two possible t values: t0 and t0+5 (mod10). Good.
+
+Thus for each step, t before addition alternates.
+
+If t0 ≤4, then t0 is low, t0+5 is ≥5 (since t0≤4 => t0+5 between5-9). So pattern: start low, then high, then low, etc.
+
+If t0 ≥5, then t0 is high, t0+5 mod10 = t0-5 (which will be low). So pattern high, low, high,...
+
+Thus in each two-step cycle we have one carry (when t before addition is high). So C = floor((k+ (starting high?))/2)? More precisely, number of carries equals number of steps where t before addition ≥5.
+
+If t0 ≤4 (starting low), then steps with j odd: t before addition = low (no carry); j even: high (carry). So carries = floor(k/2). If t0 ≥5 (starting high), then odd steps carry, even not. So carries = ceil(k/2).
+
+Thus C = 
+- if t0 ≤4: floor(k/2)
+- if t0 ≥5: ceil(k/2).
+
+Now compute D = t_k - t0. Since t_k = (t0 +5k) mod10. For parity:
+
+If k even, 5k mod10 =0, so t_k = t0, D=0.
+
+If k odd, 5k mod10 =5, so t_k = t0+5 mod10. Then D = +5 if t0 ≤4 (since t0+5 ≤9) else D = -5 (since wrap around) when t0 ≥5 (t0+5-10 = t0-5). So D = +5 when t0 ≤4 and k odd, else D = -5 when t0 ≥5 and k odd, else 0.
+
+Now deltaCoins(k) = 2k + C + D.
+
+Compute for cases.
+
+Case A: t0 ≤4 (i.e., r mod10 = 0..4). Then:
+C = floor(k/2)
+D = 0 if k even, +5 if k odd.
+
+Thus delta = 2k + floor(k/2) + (k odd ? 5 : 0).
+
+We need to compare delta with k. Since delta is obviously >k for any k≥1? Let's evaluate.
+
+Let k=1: floor(1/2)=0, delta =2*1+0+5=7. So delta=7 > k=1. Good.
+
+k=2: floor(2/2)=1, delta=4+1+0=5 >2.
+
+k=3: floor(3/2)=1, delta=6+1+5=12 >3.
+
+Thus delta always >=5? So delta > k always. Therefore greedy optimal for any k when t0 ≤4? Wait but example N=30 had r=5 (t0=5) which is not ≤4. So condition holds.
+
+Thus if remainder r has last digit 0-4, greedy optimal? Need to also consider scenario where reducing quarters by more than one (k>1) could still not beat. Since delta >k, greedy optimal.
+
+Thus for r mod 10 ∈ {0,1,2,3,4}, greedy always optimal.
+
+Case B: t0 ≥5 (i.e., r mod10 =5..9). Then:
+
+C = ceil(k/2)
+D = 0 if k even, -5 if k odd.
+
+Thus delta = 2k + ceil(k/2) + (k odd ? -5 : 0).
+
+We need to see when delta < k (i.e., failure). Since delta may be less than k for some k.
+
+Compute values:
+
+Let’s enumerate k.
+
+k=1: ceil(1/2)=1, delta =2+1-5 = -2. Wow negative! delta = -2 < k (1). So delta < k, meaning failure occurs for k=1. Indeed we saw N=30 where r=5 (t0=5) gave failure with k=1 (dropping one quarter). So greedy fails for many such N.
+
+k=2: ceil(2/2)=1, delta =4+1+0 =5. Compare to k=2: delta=5 >2. So for k=2, delta>k meaning using two fewer quarters is not better (since increase in remainder coins more than saved). So only k=1 may cause failure.
+
+But need to consider maybe k=3 also? Let's compute.
+
+k=3: ceil(3/2)=2, delta =6+2-5 =3. Compare to k=3 => delta=3 equals k => G - f = k - delta =0, meaning tie (optimal but greedy also optimal? Since equal number of coins). Greedy not strictly worse; success defined as no other collection uses strictly fewer coins. If tie, greedy succeeds (since no strictly fewer). So k=3 leads to equal coin count, still okay.
+
+k=4: ceil(4/2)=2, delta =8+2+0=10 >4.
+
+k=5: ceil(5/2)=3, delta=10+3-5=8 >5? 8>5 yes.
+
+Thus only k=1 yields delta < k, potentially leading to greedy failure. k=3 yields delta = k => tie, not failure.
+
+Thus greedy fails exactly when r mod10 ≥5 and dropping one quarter (k=1) yields fewer coins. Need to confirm that for those N, the alternative solution indeed uses fewer coins (i.e., delta <1). Since delta = -2 (<1) always? Let's compute delta for t0≥5, k=1 gave delta = -2 irrespective of t0? Yes because formula gave -2 constant. So f(c_g-1) = G - (k - delta) = G - (1 - (-2)) = G -3? Wait compute: G - f = k - delta = 1 - (-2) =3 >0, meaning f is less by 3 coins. Indeed greedy uses 3 more coins than optimal (as seen for N=30, diff 3). So greedy fails for any N where remainder r's last digit >=5? Need also ensure that N has at least one quarter to drop (c_g >=1). If N <25, c_g =0, can't drop quarter, so greedy is optimal (since only 1 and 10 denominations where greedy works). So condition: N >=25, and r mod 10 >=5.
+
+But also need to ensure that after dropping one quarter, the remainder r+25 becomes less than 10? Not needed; we just compute.
+
+Thus the greedy algorithm fails for N such that:
+
+- N >=25 (so at least one quarter in greedy)
+- r = N mod 25, and t0 = r mod 10 >=5.
+
+Since r mod10 = (N mod 25) mod10 = N mod10 (since 25 mod10 =5, but not simple). Actually N mod10 is independent of 25? Let's compute: N mod10 = (25c_g + r) mod10 = (5c_g + r) mod10. Not same as r mod10 generally. But we need r mod10 >=5.
+
+We can enumerate N between 1 and 1000 where greedy fails.
+
+Condition: c_g >=1 i.e., N >=25.
+
+Let N = 25c + r, 0≤r≤24, c≥1.
+
+Define t = r mod10.
+
+We need t ∈ {5,6,7,8,9}. That is r = 5,6,7,8,9, 15,16,17,18,19,  (since r up to 24). Also r= 5-9, 15-19? And maybe also r= 20-24 have t 0-4, so not fail.
+
+Thus failing remainders are r in {5,6,7,8,9,15,16,17,18,19}.
+
+Now for each N ≥25, if N mod 25 is one of these 10 values, greedy fails.
+
+Check also edge case where N has c_g=1 but after dropping quarter, we have c=0, still valid.
+
+Thus count N in [1,1000] where N ≥25 and N mod 25 ∈ S where S = {5-9,15-19}.
+
+We need to count such N.
+
+Compute total numbers between 1 and 1000 inclusive that satisfy condition.
+
+Approach: For each residue class modulo 25, we have 10 bad residues out of 25 (except maybe the first 24 numbers <25). Since N starts from 1, but for N<25, no quarter, greedy always optimal. So those are automatically good, not counted as failures.
+
+Thus total failures = number of N between 25 and 1000 inclusive with N mod 25 ∈ S.
+
+Number of integers from 25 to 1000 inclusive = 1000 -24 = 976 numbers.
+
+We can compute floor( (1000 - first_bad)/25) etc.
+
+Simpler: Count total numbers in [1,1000] with N mod25 in S, then subtract those less than 25 (i.e., N in S but less than 25). Since for N<25, even if remainder is in S, greedy still succeeds (because no quarters). So we should exclude those.
+
+Let's compute total counts.
+
+For each residue a in S, the numbers N = a + 25k, where k≥0, such that N ≤1000.
+
+Number of k values = floor((1000 - a)/25) + 1 (since k can be 0). For a in 5..9,15..19.
+
+Now compute for each a.
+
+But we can compute total count = sum_{a∈S} (⌊(1000 - a)/25⌋ +1).
+
+Let's compute quickly.
+
+First compute floor division: For a up to 1000, (1000 - a)/25 ≈ 40 - a/25. Since 25*40=1000.
+
+Thus floor((1000 - a)/25) = 40 - ceil(a/25)? Not exactly. Since a between 5 and 19, a/25 <1, so floor = 40 -1 =39? Wait compute: 1000 - a = 1000 - a. Divide by 25: 1000/25 =40. So (1000 - a)/25 = 40 - a/25. Since a/25 <1, result between 39 and 40 - something.
+
+If a >0, then (1000 - a)/25 is less than 40, but greater than or equal to 39.something. The floor is 39 for a>0? Let's test a=5: (995)/25 = 39.8 => floor 39. a=19: 981/25=39.24 floor 39. So indeed floor =39 for all a in 5..19.
+
+Thus each residue contributes 39+1=40 numbers up to 1000.
+
+So each a gives exactly 40 numbers (including k=0). There are 10 residues, so total numbers = 10*40 =400.
+
+Now we need to subtract those with N<25 (i.e., k=0 and a<25). For each a in S, the k=0 term corresponds to N = a, which is <25 (since a ≤19). So we need to subtract these 10 numbers because they are not failures (greedy succeeds). Also note that for N<25, we may have a=5..9,15..19, which are counted but we exclude them. So total failures = 400 -10 = 390.
+
+Thus number of N where greedy fails = 390.
+
+Hence number of N where greedy succeeds = total N (1..1000) minus failures = 1000 - 390 = 610.
+
+But need to double-check edge cases: N between 25 and 1000 inclusive where remainder in S leads to failure. Does any N with remainder in S but c_g=0? No, because N≥25 ensures c_g≥1.
+
+Also need to verify N=25? r=0 -> not in S, greedy success (just quarter). N=30 (r=5) fails as we know. N=35 (r=10) success? Let's test: greedy: 1 quarter + 1 dime =2 coins. Alternative: 0 quarters, 3 dimes +5 pennies? That's 8 coins, not better. So success.
+
+N=40 (r=15) r mod10 =5 -> in S, fail? Let's test: Greedy: 1 quarter + 1 dime +5 pennies =7 coins? Wait compute: N=40: c=1 (25), remainder 15: b=1 (10), a=5 => total 1+1+5=7. Alternative: 0 quarters, 4 dimes =4 coins (since 40). That's better. So fails.
+
+N=45 (r=20) not in S, success? Greedy: 1 quarter +2 dimes =3 coins, alternative maybe 0 quarters 4 dimes +5 pennies? That's more. So success.
+
+Thus pattern holds.
+
+Now need to ensure that for residues in S, the reduction of one quarter always yields strictly fewer coins (difference 3). Let's test N=55: N=55: c_g=2 (since floor(55/25)=2) remainder r=5. Greedy coins: 2 quarters +0 dimes +5 pennies =7 coins. Alternative dropping one quarter: c=1, remainder 30 (r+25=30). Use 3 dimes,0 pennies => total =1+3=4 coins, which is less by 3. Yes.
+
+What about N=65: c_g=2, r=15 -> greedy: 2 quarters +1 dime +5 pennies? Wait r=15 => b=1, a=5, total coins=2+1+5=8. Alternative c=1 remainder 40 => 4 dimes => total 1+4=5 coins less by 3. Works.
+
+Thus all such N fail.
+
+Edge case where c_g =1 and after dropping quarter remainder becomes >=10? Already works.
+
+Thus count seems solid.
+
+Now ensure that for N >=25 where r mod10 ∈ {0-4} greedy always optimal. Let's test few: N=41: r=16? Wait 41 mod25 = 16, t=6≥5 so predicted fail. Greedy: 1 quarter +1 dime +6 pennies =8 coins. Alternative: 0 quarters, 4 dimes +1 penny =5 coins, better indeed fails. Let's compute: N=41, greedy: 25, remainder 16 => 1 dime (10) remainder6 pennies => total 1+1+6=8. Alternative: 4 dimes (40) +1 penny =5. Yes fail. So matches.
+
+Now N=46: r=21, t=1 (<5), success predicted. Greedy: 1 quarter +2 dimes +1 penny =4 coins. Alternative maybe 0 quarters: 4 dimes +6 pennies? That's 10 coins, not better. So success.
+
+Thus classification holds.
+
+Now count successes = 1000 - failures = 610.
+
+We should double-check counts: there are 25 numbers per block (0-24). In each block of 25 numbers (starting at 0 maybe), 10 are failures (those with residues S) except the first block (0-24) where failures not counted because N<25. That block has 10 numbers (5-9,15-19) which are not failures, but they are counted as successes.
+
+From 25 to 999 (since 1000 is 0 mod 25? Actually 1000 mod 25 = 0). Let's consider blocks 25-49, 50-74, ..., 975-999. That's 39 full blocks (since (1000-25)/25 = 39). Each block has exactly 10 failures. So failures = 39*10 =390. plus maybe N=1000? 1000 mod25=0 not failure. So total failures 390, successes 1000-390 =610.
+
+Check block count: Starting at 25 inclusive up to 999 inclusive: number of numbers = 999-25+1 = 975. 975/25 = 39 exactly. Yes.
+
+Thus answer 610.
+
+Let's produce final answer.
+
+
+
+===== RESPONSE =====
+For the denominations \(1,10,25\) the greedy algorithm chooses  
+
+\[
+c=\Big\lfloor \frac{N}{25}\Big\rfloor ,\qquad 
+b=\Big\lfloor \frac{N-25c}{10}\Big\rfloor ,\qquad 
+a=N-25c-10b .
+\]
+
+The number of coins it uses is  
+
+\[
+G(N)=c+b+a
+      =\Big\lfloor \frac{N}{25}\Big\rfloor
+        +\Big\lfloor\frac{r}{10}\Big\rfloor
+        + (r\bmod 10),
+\qquad r=N\bmod 25 .
+\]
+
+If we replace \(k\) quarters by dimes and pennies, the remainder becomes \(r+25k\).
+With only dimes and pennies the optimal number of coins for an amount \(s\) is  
+
+\[
+h(s)=\Big\lfloor\frac{s}{10}\Big\rfloor + (s\bmod 10).
+\]
+
+Hence for a given \(k\),
+
+\[
+\text{coins after dropping }k\text{ quarters}=c-k+h(r+25k).
+\]
+
+The greedy algorithm is optimal for \(N\) iff for every \(k\ge 1\)
+
+\[
+h(r+25k)-h(r)\ge k .
+\tag{1}
+\]
+
+---
+
+### Behaviour of \(h\) when adding \(25\)
+
+Write \(r=10q_0+t_0\) with \(0\le t_0\le 9\).
+
+Adding \(25\) (i.e. \(20+5\)) changes \((q,t)\) as  
+
+\[
+(q,t)\xrightarrow{+25}
+\begin{cases}
+(q+2,\;t+5) & t\le 4,\\[2pt]
+(q+3,\;t-5) & t\ge 5 .
+\end{cases}
+\]
+
+Thus  
+
+\[
+h(r+25)-h(r)=
+\begin{cases}
++7 & t_0\le 4,\\
+-2 & t_0\ge 5 .
+\end{cases}
+\]
+
+Iterating this \(k\) times gives  
+
+\[
+h(r+25k)-h(r)=2k+C+D,
+\]
+
+where  
+
+* \(C=\) number of “carries’’ (times the previous \(t\) was \(\ge5\)),
+* \(D\) is the change of the final \(t\) (\(0\) or \(\pm5\)).
+
+A quick analysis of the parity of \(t_0\) shows  
+
+\[
+\boxed{\;
+\begin{aligned}
+t_0\le 4 &: \quad h(r+25k)-h(r)=2k+\big\lfloor\frac{k}{2}\big\rfloor
+               +\begin{cases}0,&k\text{ even}\\5,&k\text{ odd}\end{cases},\\[4pt]
+t_0\ge 5 &: \quad h(r+25k)-h(r)=2k+\big\lceil\frac{k}{2}\big\rceil
+               +\begin{cases}0,&k\text{ even}\\-5,&k\text{ odd}\end{cases}.
+\end{aligned}
+}
+\]
+
+From this we see:
+
+* If \(t_0\le4\) (i.e. \(r\bmod10\in\{0,1,2,3,4\}\)), then  
+  \(h(r+25k)-h(r) > k\) for every \(k\ge1\).  
+  Condition (1) holds, so the greedy algorithm **always succeeds**.
+
+* If \(t_0\ge5\) (i.e. \(r\bmod10\in\{5,6,7,8,9\}\)), then for \(k=1\)
+
+\[
+h(r+25)-h(r) = -2 < 1,
+\]
+
+so (1) fails. Dropping a single quarter reduces the coin count by three, and the greedy solution is **not optimal**.  
+For larger \(k\) the inequality (1) is restored, but the existence of \(k=1\) already makes the greedy algorithm fail.
+
+Consequently the greedy algorithm fails exactly for those \(N\) that contain at least one quarter **and** whose remainder modulo \(25\) has last digit \(5,6,7,8\) or \(9\).
+
+---
+
+### Counting the successes for \(1\le N\le1000\)
+
+The “bad’’ residues modulo \(25\) are  
+
+\[
+S=\{5,6,7,8,9,15,16,17,18,19\}.
+\]
+
+For each \(a\in S\) the numbers \(a,\,a+25,\,a+50,\dots\) up to \(1000\) are counted.
+Since \(1000=25\cdot40\) and \(a\le19\),
+
+\[
+\Big\lfloor\frac{1000-a}{25}\Big\rfloor = 39,
+\]
+
+so each residue contributes \(39+1=40\) numbers.
+Thus the total number of integers \(\le1000\) with a “bad’’ remainder is  
+
+\[
+10 \times 40 = 400.
+\]
+
+The ten numbers \(a\in S\) themselves are \(<25\); for those the greedy algorithm never uses a quarter, hence it **does succeed**.  
+Subtract these ten cases:
+
+\[
+\text{failures}=400-10=390.
+\]
+
+Finally,
+
+\[
+\text{successes}=1000-390 = 610.
+\]
+
+\[
+\boxed{610}
+\]

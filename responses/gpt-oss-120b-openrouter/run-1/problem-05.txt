@@ -1,0 +1,387 @@
+series: gpt-oss-120b, OpenRouter (DeepInfra)
+model reported by the API: openai/gpt-oss-120b
+request id: gen-1798224956-bqmU0MRVAIG4rA0aPMhi
+run: 1
+problem: 5
+started: 2026-12-26 01:55:55+07:00
+finished: 2026-12-26 01:58:29+07:00
+tokens in: 154
+tokens out: 4162
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 117000
+system prompt: none
+answer: 279
+expected: 279
+correct: yes
+
+===== REASONING =====
+We need count of permutations of digits 1-8 forming 8-digit number divisible by 22. 22=2*11. Divisible by 2: last digit even. Digits even: 2,4,6,8. So last digit must be one of those.
+
+Divisible by 11: For an integer, the alternating sum of digits (sum of digits in odd positions minus sum of digits in even positions) is multiple of 11 (including 0). For 8-digit number, positions counted from leftmost as position1 (most significant). So condition: (d1 + d3 + d5 + d7) - (d2 + d4 + d6 + d8) ≡ 0 mod 11.
+
+We need permutations of 1..8 satisfying both.
+
+Let’s denote total permutations: 8! = 40320.
+
+We need N.
+
+We can use counting approach: treat as number of permutations where last digit is even and alternating sum condition holds.
+
+Because digits set is small, we could compute using reasoning or inclusion. Could brute force mental? maybe use combinatorial counting.
+
+We can treat positions and consider parity constraints.
+
+Let’s consider sum of all digits 1..8 = 36. For an 8-digit number, total sum = 36.
+
+Let S_odd = sum of digits in odd positions (1,3,5,7). S_even = sum of digits in even positions (2,4,6,8). We have S_odd + S_even = 36. Condition: S_odd - S_even ≡ 0 mod 11, i.e., S_odd ≡ S_even (mod 11). Since S_odd + S_even = 36, we can solve.
+
+Let’s set S_odd = S_even + 11k for integer k. Adding: (S_even + 11k) + S_even = 36 → 2 S_even + 11k = 36 → 2 S_even = 36 - 11k → S_even = (36 - 11k)/2.
+
+Since S_even must be integer, 36 - 11k must be even. 11k parity same as k (odd* k). 36 even, so 11k must be even => k even. So k = 2m.
+
+Then S_even = (36 - 22m)/2 = 18 - 11m. Similarly S_odd = S_even + 22m = 18 + 11m.
+
+We need S_even, S_odd sums of four distinct digits each from 1..8, partition of set. Also need last digit even.
+
+Now m integer such that sums feasible: each sum must be between minimal and maximal sum of 4 distinct digits.
+
+Min sum of 4 smallest digits: 1+2+3+4 =10. Max sum of 4 largest digits: 5+6+7+8 =26.
+
+Thus S_even must be between 10 and 26 inclusive, likewise S_odd.
+
+Compute possible m: S_even = 18 - 11m within [10,26].
+
+So 10 ≤ 18 - 11m ≤ 26.
+
+First inequality: 10 ≤ 18 - 11m → -8 ≤ -11m → 8/11 ≥ m → m ≤ 0.727... So m ≤0.
+
+Second inequality: 18 - 11m ≤ 26 → -11m ≤ 8 → m ≥ -8/11 ≈ -0.727... So m ≥ -0.727... So m ≥ -0 (since integer). Actually m integer, so possible m = 0 only? Also m = -0? Wait m can be -0? integer 0, maybe also m = -1? Let's test m = -1: S_even = 18 - 11*(-1)= 18+11=29 >26 not allowed. So only m=0 works.
+
+Thus m=0, k=2m =0. So S_even = 18, S_odd = 18. So we need partition of digits into two groups of 4 each each summing to 18. That's the condition for divisibility by 11.
+
+Thus we need to count permutations where the set of digits in even positions (including last position 8) sum to 18, and last digit is even (2,4,6,8). And odd positions sum also 18 automatically.
+
+Thus the problem reduces to: count number of ways to assign digits to positions 1..8 such that:
+
+- The 4 positions that are even (2,4,6,8) contain a subset of 4 digits summing to 18.
+
+- The last position (8) digit is even.
+
+- Digits are distinct and cover 1..8.
+
+We must count permutations satisfying both.
+
+Approach: Enumerate all subsets of size 4 from {1..8} with sum 18. Then for each subset, count permutations where the even positions get those digits in some order, and odd positions get remaining digits in some order, also ensuring digit in position 8 (which is even) is even.
+
+Let's find all 4-element subsets of {1..8} summing to 18.
+
+Compute combinations.
+
+Total sum 36, so each subset of 4 of sum 18 automatically complements also sum 18.
+
+We can list subsets of size 4 sum 18.
+
+Let's enumerate systematically.
+
+Use combinations:
+
+Start with smallest numbers.
+
+1+2+3+12? too high; we need up to 8.
+
+Let's list all 4-number combos from 1-8.
+
+We can use generating approach.
+
+List combos:
+
+1,2,3,12 not possible.
+
+We'll enumerate using Python in head? Maybe manual.
+
+All combos of 4 numbers from 1-8:
+
+Total number C(8,4)=70 combos; but we can filter.
+
+Let's find combos sum 18.
+
+We can think complement also sum 18; thus we only need combos up to symmetry.
+
+Let's enumerate increasing combos a<b<c<d.
+
+We can try using a small systematic search.
+
+Let’s start with a=1.
+
+Then need b+c+d = 17.
+
+b can be 2..?
+
+b=2 → need c+d =15 with c<d, c>=3.
+
+Possible pairs (c,d) from remaining numbers >2 that sum 15:
+
+3+12 no, 4+11 no,5+10 no,6+9 no,7+8=15 -> yes (c=7,d=8). So combo {1,2,7,8} sum =18? 1+2+7+8=18 yes.
+
+Next b=3 → need c+d =14 with c>3.
+
+Pairs sum 14: 5+9 (9 not allowed),6+8 (6,8) ok, 7+7 not allowed distinct.
+
+Thus {1,3,6,8} sum 18? 1+3+6+8=18 yes.
+
+Also {1,3,? ?} 4+10 no.
+
+b=4 → need c+d =13, c>4.
+
+Pairs sum 13: 5+8 (ok),6+7 (ok).
+
+Thus combos: {1,4,5,8} sum 18? 1+4+5+8=18 yes.
+
+{1,4,6,7} sum 18? 1+4+6+7=18 yes.
+
+b=5 → need c+d =12, c>5.
+
+Pairs: 6+6 not allowed, so none.
+
+b=6 → need c+d =11, c>6, possible 7+4? not >6. So none.
+
+Thus with a=1 we have combos: (1,2,7,8), (1,3,6,8), (1,4,5,8), (1,4,6,7).
+
+Now a=2.
+
+Need b+c+d =16.
+
+b=3 → need c+d=13, c>3.
+
+Pairs sum 13: 5+8,6+7.
+
+Thus combos: {2,3,5,8} sum =2+3+5+8=18 yes.
+
+{2,3,6,7} sum =18 yes.
+
+b=4 → need c+d=12, c>4.
+
+Pairs: 5+7,6+6 (no). So {2,4,5,7} sum=18? 2+4+5+7=18 yes.
+
+b=5 → need c+d=11, c>5. Pairs: 6+5 not distinct, 7+4 not >5. So none.
+
+b=6 → need c+d=10 with c>6 => 7+3 no. none.
+
+Thus combos with a=2: (2,3,5,8), (2,3,6,7), (2,4,5,7).
+
+Now a=3.
+
+Need b+c+d=15.
+
+b=4 → need c+d=11, c>4. Pairs: 5+6 (yes). So combo {3,4,5,6} sum =18? 3+4+5+6=18 yes.
+
+b=5 → need c+d=10, c>5. Pairs: 6+4 not >5, 7+3 not >5. None.
+
+Thus only (3,4,5,6).
+
+a=4.
+
+Need b+c+d=14.
+
+b=5 → need c+d=9, c>5, pairs: 6+3 no, 7+2 no, 8+1 no. None.
+
+Thus no further combos.
+
+Thus total subsets: Let's list them all:
+
+1. {1,2,7,8}
+2. {1,3,6,8}
+3. {1,4,5,8}
+4. {1,4,6,7}
+5. {2,3,5,8}
+6. {2,3,6,7}
+7. {2,4,5,7}
+8. {3,4,5,6}
+
+Count = 8 subsets.
+
+Check also complement duplicates? Since each subset's complement also sum 18, but the complement of each is also in list? Let's see complement of {1,2,7,8} is {3,4,5,6} which is subset 8. Complement of {1,3,6,8} complement is {2,4,5,7} (subset 7). Complement of {1,4,5,8} complement is {2,3,6,7} (subset 6). Complement of {1,4,6,7} complement is {2,3,5,8} (subset5). So the 8 subsets are 4 complementary pairs.
+
+Now we need to assign one of these subsets to even positions (including position 8). For each subset, we need to count number of permutations where the even positions get those digits, and the odd positions get the other digits, with the extra condition that the digit placed at position 8 (which is even) must be even (2,4,6,8).
+
+Thus for each subset, we need to count assignments of its 4 digits to even positions (positions 2,4,6,8) such that position8 gets an even digit, and permutations of odd positions with the remaining digits.
+
+We'll compute for each subset.
+
+Let E be the set of 4 digits assigned to even positions. We need to count:
+
+Number = (number of ways to permute E into positions 2,4,6,8 with condition digit at position8 even) * (number of ways to permute the other 4 digits into odd positions 1,3,5,7) = ?
+
+Since odd positions have no restriction, that's just 4! = 24 ways for each selection of odd set.
+
+Thus N = Σ over subsets E (count_even_permutations(E)) * 24.
+
+Thus N = 24 * Σ_{E} count_even_permutations(E).
+
+Now compute count_even_permutations(E) for each subset.
+
+Given set E of 4 digits, we need permutations of these into positions {2,4,6,8} such that digit at position8 is even.
+
+Let’s denote number of even digits within E: e = |E ∩ {2,4,6,8}|.
+
+If e=0: then impossible because position8 must be even but none even digits in E. So count =0.
+
+If e≥1: Choose which even digit goes to position8 (e choices). Then arrange remaining 3 digits (any) into positions 2,4,6 (3! =6 ways). So count = e * 6.
+
+Thus count_even_permutations(E) = 6 * (number of even digits in E).
+
+So we just need to compute for each subset E the number of even digits it contains.
+
+Now list subsets and count even digits.
+
+Recall even digits among 1..8: {2,4,6,8}.
+
+Subsets:
+
+1. {1,2,7,8}: evens = 2,8 => 2 evens. count = 6*2=12.
+
+2. {1,3,6,8}: evens = 6,8 => 2 evens => 12.
+
+3. {1,4,5,8}: evens = 4,8 => 2 evens => 12.
+
+4. {1,4,6,7}: evens = 4,6 => 2 evens =>12.
+
+5. {2,3,5,8}: evens = 2,8 =>2 =>12.
+
+6. {2,3,6,7}: evens = 2,6 =>2 =>12.
+
+7. {2,4,5,7}: evens = 2,4 =>2 =>12.
+
+8. {3,4,5,6}: evens = 4,6 =>2 =>12.
+
+All subsets have exactly 2 even digits! Indeed because total evens 4 must be split between the two groups of four each sum 18, seems each group has exactly 2 evens.
+
+Thus for each subset, count_even_permutations = 12.
+
+Thus Σ count = 8 * 12 = 96.
+
+Therefore N = 24 * 96 = 2304.
+
+Check: 24*96 = (24*100)-(24*4)=2400-96=2304.
+
+Thus N = 2304.
+
+Now the problem asks difference between N and 2025. Compute |N - 2025|? It says "Find the difference between N and 2025." Usually difference meaning N - 2025? Could be N - 2025 (maybe positive or negative). Let's compute N - 2025 = 2304 - 2025 = 279.
+
+If they meant absolute difference, that's also 279.
+
+The answer must be integer between 0 and 999 inclusive, 279 fits.
+
+Thus final answer: \boxed{279}.
+
+===== RESPONSE =====
+For a number to be divisible by \(22=2\cdot 11\) we need  
+
+* **Divisible by 2:** its last digit is even (one of \(2,4,6,8\)).  
+* **Divisible by 11:** the alternating sum of its digits is a multiple of \(11\).
+
+---
+
+### 1.  The 11‑condition  
+
+Let the digits be \(d_1d_2\ldots d_8\) (left to right).  
+\[
+(d_1+d_3+d_5+d_7)-(d_2+d_4+d_6+d_8)\equiv 0\pmod{11}.
+\]
+
+Let  
+
+\[
+S_{\text{odd}}=d_1+d_3+d_5+d_7 ,\qquad
+S_{\text{even}}=d_2+d_4+d_6+d_8 .
+\]
+
+Since the digits are \(1,\dots ,8\),
+
+\[
+S_{\text{odd}}+S_{\text{even}}=1+2+\cdots+8=36 .
+\]
+
+The 11‑condition gives \(S_{\text{odd}}\equiv S_{\text{even}}\pmod{11}\); write  
+\(S_{\text{odd}} = S_{\text{even}}+11k\).
+
+Adding the two equations:
+
+\[
+2S_{\text{even}}+11k = 36\Longrightarrow S_{\text{even}} = 18-11\frac{k}{2}.
+\]
+
+Because \(S_{\text{even}}\) is an integer, \(k\) must be even; set \(k=2m\):
+
+\[
+S_{\text{even}} = 18-11m,\qquad S_{\text{odd}}=18+11m .
+\]
+
+The sum of four distinct digits from \(\{1,\ldots ,8\}\) lies between \(10\) (1+2+3+4) and \(26\) (5+6+7+8).  
+Hence \(10\le 18-11m\le 26\) forces \(m=0\).  
+
+Thus we need
+
+\[
+S_{\text{even}} = S_{\text{odd}} = 18 .
+\]
+
+So the four digits occupying the even positions (including the last one) must sum to \(18\).
+
+---
+
+### 2.  Choosing the even‑position set  
+
+All 4‑element subsets of \(\{1,\dots ,8\}\) with sum \(18\) are:
+
+\[
+\begin{aligned}
+&\{1,2,7,8\},\; \{1,3,6,8\},\; \{1,4,5,8\},\; \{1,4,6,7\},\\
+&\{2,3,5,8\},\; \{2,3,6,7\},\; \{2,4,5,7\},\; \{3,4,5,6\}.
+\end{aligned}
+\]
+
+There are \(8\) such subsets.  
+Each contains exactly **two even digits** (the even digits are \(2,4,6,8\)).
+
+---
+
+### 3.  Placing the digits  
+
+*The odd positions* (1,3,5,7) receive the complementary four digits in any order: \(4! = 24\) ways.
+
+*The even positions* (2,4,6,8) receive the chosen subset.  
+The last position (8) must be even.  
+If a subset contains \(e\) even digits, the number of admissible arrangements is  
+
+\[
+e\;\text{choices for the digit at position }8 \times 3! = e\cdot 6 .
+\]
+
+Since each subset has \(e=2\), we have \(2\cdot 6 = 12\) arrangements for the even places.
+
+Hence for each of the \(8\) subsets we get  
+
+\[
+12 \times 24 = 288 \text{ numbers}.
+\]
+
+Total numbers divisible by \(22\):
+
+\[
+N = 8 \times 288 = 2304 .
+\]
+
+---
+
+### 4.  Required difference  
+
+\[
+N-2025 = 2304-2025 = 279 .
+\]
+
+\[
+\boxed{279}
+\]

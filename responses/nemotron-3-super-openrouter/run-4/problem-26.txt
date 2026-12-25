@@ -1,0 +1,237 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225267-jZsH7GaHKt5Pjo7WvwbN
+run: 4
+problem: 26
+started: 2026-12-26 02:01:06+07:00
+finished: 2026-12-26 02:02:41+07:00
+tokens in: 103
+tokens out: 7951
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 113
+expected: 113
+correct: yes
+
+===== REASONING =====
+We need to parse problem: We have regular 24-gon, vertices labeled maybe around circle. We need to draw 12 segments of equal lengths, each vertex used exactly once (so perfect matching of 24 vertices using chords of equal length). We need number of ways to choose such a set of 12 chords (segments) of equal length such that each vertex is an endpoint of exactly one chord. Equivalent to: find number of perfect matchings of the vertices using chords of a given length, where the length can be any such that chords of that length can be drawn between vertices of regular 24-gon. Actually the problem says: "draw 12 segments of equal lengths so that each vertex in S is an endpoint of exactly one of the 12 segments." It doesn't specify that all segments must have same length, just that we draw 12 segments (i.e., they are drawn such that they all have equal length). So we are looking for number of ways to partition the 24 vertices into 12 pairs such that each pair is connected by a chord of equal length (common length). Since chords of same length correspond to step size d (distance between vertices around circle). In a regular n-gon (here n=24), vertices on a circle; chord length determined by the minimal arc steps between two vertices: the number of edges between them along the polygon (the smaller of k and n-k) where k is difference modulo n. Chords of equal length correspond to a fixed step size k (or n-k). Typically, for n even, there is also the longest chord (diameter) when step size = n/2 =12. For n=24, step sizes: 1,2,...,11,12. Chords of length k (step size) correspond to edges connecting vertices i and i+k mod 24, for k=1..12. For each k, chords are of equal length (including for k=12, they are diameters). So we need to count number of perfect matchings of the 24 vertices where each edge is a chord of length k (same k for all edges) for some fixed k (1 ≤ k ≤ 12). Since we have to draw 12 segments of equal lengths, they can be any equal length, not specified which length. So total number of ways = sum over possible step sizes k of number of perfect matchings using only chords of that step length.
+
+Now we must consider that for a given step size k, the graph formed by connecting each vertex to the vertex k steps ahead is a union of cycles? Actually the graph with edges (i,i+k mod n) for all i (undirected). Since we consider each pair i,i+k; but each edge is counted twice (i,i+k) and (i+k,i). But it's same edge. The set of edges defined by connecting each vertex to its k-step neighbor yields a regular graph of degree 2? Wait each vertex has edges to i+k and i-k (mod n). Since each vertex is adjacent to both i+k and i-k (assuming k not equal n/2). Actually each vertex i is connected to i+k and i-k (mod n) via the edges defined by step size k if we consider all possible chords of length k: the set of all chords of length k is { (i, i+k) } for i from 0 to n-1, but this double counts: the chord (i,i+k) is same as (i+k,i) when i' = i+k. So the set of unordered pairs is { {i, i+k} } for i = 0,..., n-1, but each appears twice. Usually we define chords of step size k as edges between vertices whose index difference modulo n is k or n-k? Actually step size k (distance measured by minimum steps) yields chords for which the difference is either k or n-k. For n even, chords with step size n/2 correspond to diameters; there is a unique chord per pair: connecting i and i+n/2, each vertex has exactly one partner.
+
+If we consider chords of a given length, they correspond to step size s where s = min(k, n-k). But more common: In a regular n-gon, chords are characterized by the number of vertices between them on the shorter arc, which ranges from 1 to floor(n/2). So each chord length corresponds to a step size d where 1 ≤ d ≤ floor(n/2). For n=24, d=1,...,12. For d<12, each vertex is incident to exactly 2 chords of that length: one going forward d steps, one backward d steps (which is same as forward (n-d) steps, but chord length same). Actually careful: The set of all chords of length corresponding to step d (1 ≤ d ≤ floor(n/2)) is: For each vertex i, connect i to i+d (mod n) and i to i-d (mod n) gives the same set of unordered pairs? But each unordered pair appears twice if we consider both directions for d < n/2. Typically, the chords of length d (where d is the number of steps along polygon edges on the shorter arc) are exactly the set of pairs {i, i+d} for i=0,...,n-1, but note that {i, i+d} and {i+d, i+2d}? Actually no, if we consider all i, each unordered pair {i, i+d} appears twice: once for i and once for i+d? Let's test: For pair {0,d}, we have from i=0 we get {0,d}, from i=d we get {d, 2d} which is not same unless 2d ≡0 mod n? Hmm, that's not right. Let's derive properly: The chord connecting vertices that are d steps apart (in either direction) can be described as {i, i+d mod n} for i = 0,..., n-1. This yields each unordered pair exactly once? Let's test: Suppose we have vertices labeled 0,...,23. The edge {0,5} arises when i=0 gives {0,5}. When i=5, we get {5,10} which is not same. So {0,5} appears only once: from i=0. However, what about the pair {0,19}? That corresponds to step size? The shorter arc between 0 and 19 is 5 steps? Actually distance min(|0-19|,24-|0-19|)=min(19,5)=5. So chord length 5 also connects vertices differing by 19 steps (which is same as -5 mod 24). The representation {i, i+d} for i from 0 to n-1 gives only pairs where the second vertex is i+d (forward direction). It does not give the pairs where second is i-d (i.e., i+ (n-d)). However those are same as {i-d, i} which is captured when we take i' = i-d, then {i', i'+d} = {i-d, i}. So indeed the set {i, i+d} for i=0..n-1 covers each unordered pair exactly once because for any unordered pair {a,b} with b-a ≡ d (mod n) (taking a<b in some sense?), we can set i = a, then {a, a+d} yields the pair if b = a+d mod n. But if b-a ≡ -d mod n (i.e., b = a-d), then we can set i = b (since b + d = a mod n). So each unordered pair where the difference is ±d mod n appears exactly once in the list as we run i from 0 to n-1. Because for each unordered pair, there are two ordered differences: +d and -d (mod n). Exactly one of these will be in the range 0..n-1 as a positive difference? Actually if we consider i from 0 to n-1, we always take the forward step of size d. For a given unordered pair {a,b}, there are two possibilities: either b = a+d mod n, or a = b+d mod n (i.e., b = a-d mod n). Exactly one of these holds if we consider d not equal to n/2? Wait if d != n/2, then for a given unordered pair, the two differences are d and n-d. Since we are only considering step size d (not n-d), the forward step of size d yields either b = a+d or a = b+d. Exactly one of these will be true because if b = a+d mod n, then a = b-d mod n, which is not b+d unless d = n-d => 2d = n => d = n/2. So for d != n/2, each unordered pair appears exactly once in the set {i, i+d}. For d = n/2, then b = a + n/2 mod n also implies a = b + n/2 mod n (since adding n/2 twice gives back). So each unordered pair appears twice in the list {i, i+n/2} because {i, i+n/2} = {i+n/2, i} when i runs over all vertices, each edge appears twice (once for each endpoint). So for d = n/2, the set of chords of that length (diameter) yields each edge counted twice if we simply take all i. But the actual set of distinct chords is n/2 edges (since each vertex pairs with opposite vertex). So we need to treat d=n/2 separately.
+
+Thus for each step size d from 1 to 11 (i.e., less than n/2), the chords of that length form a 2-regular graph on the vertices? Actually each vertex is incident to exactly two chords of that length: one connecting to i+d and one to i-d (which is same as i+(n-d)). But note that the chord (i, i+d) and (i, i-d) are distinct unless d = n-d => d=n/2. So each vertex degree 2 in the graph formed by all chords of length d (considering all such chords). This graph is a union of cycles. Indeed, for n and d relatively prime? Actually the graph where edges connect i to i+d (mod n) (directed) yields a single cycle if gcd(n,d)=1; but undirected version includes both directions? Let's think: The undirected graph with edges {i, i+d} (for all i) actually yields each vertex degree 2? Let's check: Vertex i is incident to edges: {i, i+d} (from i as first endpoint) and {i-d, i} (from i-d as first endpoint). So indeed two edges: one to i+d and one to i-d. So the undirected graph is 2-regular, thus a disjoint union of cycles. The cycle structure depends on gcd(n,d). Since moving from i to i+d (or i-d) essentially steps by d in either direction; the undirected graph essentially allows steps of ±d. This is like the Cayley graph of Z_n with generating set {±d}. This graph consists of gcd(n,d) cycles each of length n / gcd(n,d). Actually the directed graph where edges are i -> i+d yields cycles of length n/gcd(n,d). The undirected version with both directions yields the same cycles but each cycle is undirected; still each vertex has degree 2 (since each vertex has edges to i+d and i-d). The connected components are cycles of length L = n / gcd(n,d) if d != n/2? Let's verify: Starting from a vertex, repeatedly adding d (mod n) yields a cycle of length n/gcd(n,d) in the directed sense. However, because we can also go backwards, the undirected component is the same set of vertices as the directed cycle; it's just that you can traverse in both directions. So each component is a cycle of length n/gcd(n,d). And number of components = gcd(n,d). Indeed, the vertices partition into residue classes modulo gcd(n,d). So for n=24, for each d from 1 to 11, we have gcd(24,d) = g. Then the graph consists of g cycles each of length L = 24/g.
+
+Now we want to select a perfect matching (set of 12 edges) using only edges of this graph such that each vertex used exactly once. Since the graph is 2-regular (each vertex degree 2), a perfect matching in this graph corresponds to selecting a set of edges that covers each vertex exactly once. In a 2-regular graph (disjoint union of cycles), a perfect matching exists iff each cycle has even length. Then number of perfect matchings in a cycle of even length L is 2 (alternating edges). Actually for a cycle C_L (undirected), number of perfect matchings = 2 if L is even, else 0. Because you can choose either set of alternating edges (two possible matchings). For a disjoint union of cycles, the total number of perfect matchings is product over components: if any component has odd length => 0; else product of 2 for each even cycle => 2^{#components}. So number of perfect matchings using chords of step size d (where d != n/2) equals 2^{gcd(n,d)} provided that each cycle length L = n/gcd(n,d) is even. If L is odd => no perfect matchings.
+
+But wait: For d = n/2 =12, the graph is different: each vertex connects only to its opposite vertex (unique partner). The graph is a perfect matching itself (12 disjoint edges). Actually each vertex degree 1 (since only one chord of that length). So the set of all chords of length 12 is itself a perfect matching (the unique way to pair each vertex with its opposite). However, we could also consider selecting a subset of these edges? But we need exactly 12 edges covering all vertices; since there are exactly 12 possible edges (the diameters), and each vertex appears in exactly one of those edges, the only way to get a perfect matching using only these edges is to take all of them. So number of ways = 1.
+
+But careful: Is there any alternative perfect matching using chords of length 12 that is not the set of all diameters? Since each vertex can only pair with its opposite; there's no alternative because each vertex's only possible partner of that length is the opposite vertex. So indeed unique.
+
+Thus total number of ways = sum_{d=1}^{11} [if condition yields perfect matchings] * (number of perfect matchings for that d) + 1 for d=12.
+
+Now we need to compute for n=24.
+
+We need to compute for each d from 1 to 11: g = gcd(24,d). L = 24/g. Condition: L even => perfect matchings exist. Number of matchings = 2^g if L even else 0.
+
+Then add 1 for d=12.
+
+Now compute:
+
+We'll list d, gcd(24,d), L=24/g, parity of L, and contributions.
+
+First, factor 24 = 2^3 * 3.
+
+d from 1 to 11:
+
+d=1: gcd=1, L=24, even => yes. Number = 2^1 = 2.
+
+d=2: gcd=2, L=12, even => yes. Number = 2^2 = 4.
+
+d=3: gcd=3, L=8, even => yes. Number = 2^3 = 8.
+
+d=4: gcd=4, L=6, even => yes. Number = 2^4 = 16.
+
+d=5: gcd(24,5)=1, L=24, even => yes. Number = 2.
+
+d=6: gcd(24,6)=6, L=4, even => yes. Number = 2^6 = 64.
+
+d=7: gcd=1, L=24, even => yes. Number = 2.
+
+d=8: gcd(24,8)=8, L=3, odd => L=3 odd => no perfect matchings. Contribution 0.
+
+d=9: gcd(24,9)=3, L=8, even => yes. Number = 2^3 = 8.
+
+d=10: gcd(24,10)=2, L=12, even => yes. Number = 2^2 = 4.
+
+d=11: gcd=1, L=24, even => yes. Number = 2.
+
+Now sum contributions for d=1..11:
+
+d1:2
+d2:4 => total 6
+d3:8 =>14
+d4:16 =>30
+d5:2 =>32
+d6:64 =>96
+d7:2 =>98
+d8:0 =>98
+d9:8 =>106
+d10:4 =>110
+d11:2 =>112
+
+Now plus d=12: +1 => total 113.
+
+Thus answer would be 113.
+
+But let's double-check logic: Are we overcounting? Need to ensure each perfect matching counted exactly once for a given chord length. Since we require all 12 segments have equal lengths; we are counting matchings where all edges have same step size d (or for d=12, all are diameters). However, could there be a perfect matching where all edges have same chord length but that length corresponds to two different step sizes? Actually chord length is determined by the minimal step size; for a given chord length there are two possible step sizes that give same length: d and n-d produce same chord length? Wait chord length depends on the central angle: chord length for step size k (where 1 ≤ k ≤ n-1) is same as for step size n-k because chord connecting vertices i and i+k is same as connecting i and i-(n-k) (the other way). But the chord length is determined by the smaller of k and n-k. So if we say chords of equal length, we refer to the actual geometric length, not the directed step. So a set of chords all having same length could correspond to either step size d or step size n-d, but these produce the same set of chords? Actually chords of length corresponding to minimal step d (1 ≤ d ≤ floor(n/2)) are exactly those chords whose endpoints differ by either d or n-d steps around the circle. However, if we consider all chords of that length, they include both types: edges connecting i to i+d and i to i-d (which is same as i+(n-d)). But note that for d < n/2, the chords of length corresponding to step d are exactly the edges of the graph we considered (i,i+d) and also (i,i-d) but those are same set as (i,i+d) because as argued earlier the set of unordered pairs {i,i+d} for i=0..n-1 already includes both directions? Let's re-evaluate: For d < n/2, the set of chords of length corresponding to step d (the shorter arc length) is exactly the set of unordered pairs {i, i+d} (where addition mod n) because for any pair with difference n-d (i.e., the longer arc), the shorter arc is d? Actually if difference is n-d, then the shorter arc is min(n-d, d) = d (since d < n-d when d < n/2). So a pair with difference n-d also has chord length corresponding to step d. Example: n=24, d=5. Pair {0,19} difference is 19 (or -5 mod 24). The shorter arc is 5 steps going the other way (0 to 19 via backwards 5 steps: 0 -> 23 ->22->21->20->19). So chord length is same as step 5. Does the set {i, i+5} include the pair {0,19}? For i=19, {19,24} = {19,0} mod 24 yields {0,19}. Yes because 19+5=24 ≡0 mod24. So indeed the set {i, i+d} includes pairs where the forward difference is d, which for some i yields a pair whose actual shorter arc might be d or n-d? Let's check: If we take i and i+d, the difference (i+d)-i = d (mod n) which is in [0,n-1]. The shorter arc length is min(d, n-d). Since d < n/2, min(d, n-d) = d. So the chord length corresponds to step d. So all pairs {i, i+d} have chord length corresponding to step d. Conversely, any pair with chord length corresponding to step d will have either difference d or n-d. If difference is n-d, then we can represent it as {i, i+d} by taking i as the vertex such that adding d yields the other vertex modulo n? Let's see: Suppose we have pair {a,b} with b-a ≡ n-d (mod n). Then a - b ≡ d (mod n). So {a,b} = {b, a} and the difference from b to a is d (since a-b ≡ d). So the pair can be written as {b, b+d}. So indeed it's included. So the set of all chords of length corresponding to step d (where d ≤ n/2) is exactly the set {i, i+d} for i=0,...,n-1, with the understanding that when d = n/2, each edge appears twice. So for d < n/2, the set of chords of that length is a 2-regular graph (each vertex degree 2) as we described. Good.
+
+Thus counting perfect matchings using only chords of that length is equivalent to counting perfect matchings in that 2-regular graph (union of cycles). Our derived formula seems correct.
+
+Now we need to verify that for d values where L = n/gcd(n,d) is odd, there is no perfect matching. Let's test with d=8: gcd(24,8)=8, L=3 odd. Indeed the graph consists of 8 cycles of length 3? Actually n=24, g=8 => each cycle length L=24/8=3. So we have 8 triangles. A triangle (cycle of length 3) has no perfect matching (since odd). So overall no perfect matching. So contribution 0 correct.
+
+Similarly, check d where L even: all others gave contributions.
+
+Now also need to consider possibility that we could have perfect matching using chords of length corresponding to step size d where d>12? But step size >12 corresponds to same chord length as n-d (<12). Since we already counted d from 1 to 12, covering all distinct chord lengths. For d>12, it's same as n-d which is <12. So we have covered all.
+
+Thus total =113.
+
+But we should double-check contributions for each d.
+
+Let's compute contributions again but more systematically.
+
+List d: gcd(24,d) and L.
+
+d=1: g=1 L=24 even =>2^1=2
+
+d=2: g=2 L=12 even =>2^2=4
+
+d=3: g=3 L=8 even =>2^3=8
+
+d=4: g=4 L=6 even =>2^4=16
+
+d=5: g=1 L=24 even =>2
+
+d=6: g=6 L=4 even =>2^6=64
+
+d=7: g=1 L=24 even =>2
+
+d=8: g=8 L=3 odd =>0
+
+d=9: g=3 L=8 even =>2^3=8
+
+d=10: g=2 L=12 even =>2^2=4
+
+d=11: g=1 L=24 even =>2
+
+Sum: 2+4=6; +8=14; +16=30; +2=32; +64=96; +2=98; +0=98; +8=106; +4=110; +2=112.
+
+Add d=12:1 =>113.
+
+Thus answer 113.
+
+But before finalizing, consider potential overcount due to symmetries? The problem likely expects answer 113. However, we need to be careful: The problem statement: "Find the number of ways to draw 12 segments of equal lengths so that each vertex in S is an endpoint of exactly one of the 12 segments." It doesn't specify that the segments cannot intersect? Usually drawing segments just means drawing chords; they may cross. That's allowed. So our counting includes all possible matchings irrespective of intersections.
+
+One nuance: Are we counting each set of segments as a way, regardless of order? Yes, we count each set of 12 chords (unordered set) as a way. Our counting of perfect matchings in the graph yields each set of edges (matching) exactly once. Good.
+
+Now, check if any perfect matching could be counted for two different d? That would mean a set of chords all have equal length, but could that length correspond to two different step sizes? No, because chord length uniquely determines the minimal step size d (the number of edges along the shorter arc). Unless the chord length corresponds to the diameter where step size =12, which is unique as well (since n/2). So each matching of equal chord length corresponds to a unique d (the minimal step size). So no double counting.
+
+Thus answer is 113.
+
+But let's verify with small n to ensure pattern holds. For n=6 (hexagon), we could test: number of ways to draw 3 segments of equal length covering all vertices. For n=6, possible step sizes: d=1,2,3. Compute contributions: For d=1: gcd(6,1)=1, L=6 even =>2^1=2. d=2: gcd(6,2)=2, L=3 odd =>0. d=3: gcd=3? Actually d=3 = n/2: unique matching =1. So total =2+1=3. Let's manually think: Hexagon vertices. Equal length chords of length corresponding to side (step1): there are two perfect matchings using only sides? Actually sides are edges of hexagon; using only sides, we need a perfect matching of the hexagon graph (cycle C6). Number of perfect matchings in C6 is 2 (alternating edges). Good. For step2 (distance 2): chords connecting vertices two apart (i.e., length of "short diagonal"? Actually step2 gives chords that are like skipping one vertex). Graph is union of cycles? gcd(6,2)=2, L=3 => two triangles. No perfect matching. For step3 (diameters): there are 3 diameters, unique perfect matching. So total 3. Does that match intuition? Let's list: vertices 0..5. Diameters: (0,3),(1,4),(2,5) is one way. For sides: perfect matchings using sides: either edges (0,1),(2,3),(4,5) or (1,2),(3,4),(5,0). That's 2. So total 3. Good.
+
+Now test n=8 (octagon), number of ways to draw 4 equal length chords covering all vertices. Compute: d=1: gcd=1 L=8 even =>2; d=2: gcd=2 L=4 even =>2^2=4; d=3: gcd=1 L=8 even =>2; d=4: d=n/2 =>1. Sum =2+4+2+1=9. Let's manually think? Possibly correct. For n=8, step2 yields squares? Actually gcd(8,2)=2, L=4 => two squares (4-cycles). Number of perfect matchings in each square =2, total 2*2=4. Step1 yields one 8-cycle =>2 matchings. Step3 same as step1? Actually step3 gives same chord length as step? Since n-d=5? Wait step3 chord length corresponds to minimal step min(3,5)=3? Actually for n=8, floor(n/2)=4, so step3 is allowed (since 3<4). Graph: gcd(8,3)=1, L=8 => one 8-cycle =>2 matchings. So total 2+4+2+1=9. Seems plausible.
+
+Now test n=10: d=1: gcd=1 L=10 even =>2; d=2: gcd=2 L=5 odd =>0; d=3: gcd=1 L=10 even =>2; d=4: gcd=2 L=5 odd =>0; d=5: n/2 =>1. Sum =2+0+2+0+1=5. Let's think: decagon. Step1 (sides) gives 2 perfect matchings (alternating edges on decagon). Step3 (skip two vertices) yields same as step? Actually step3 chord length corresponds to minimal step 3? Since n=10, step3 <5, so graph: gcd(10,3)=1, L=10 =>2 matchings. Step5 diameters: unique. So total 5. Seems plausible.
+
+Thus formula holds for these small cases.
+
+Now verify n=24: we got 113. Let's do quick sanity: The number seems plausible.
+
+Double-check contributions for d where gcd large: d=6 gave 64. That seems large but plausible because graph consists of gcd=6 cycles each length L=4 (since 24/6=4). Each 4-cycle (square) has 2 perfect matchings, and there are 6 cycles, so total 2^6=64. Good.
+
+Now check d=4: gcd=4 cycles length 6 => each 6-cycle has 2 matchings, total 2^4=16. Good.
+
+Now check d=3: gcd=3 cycles length 8 => each 8-cycle has 2 matchings, total 2^3=8.
+
+Now d=2: gcd=2 cycles length12 => each 12-cycle has 2 matchings, total 2^2=4.
+
+Now d=1,5,7,11: each gcd=1 => one 24-cycle =>2 matchings.
+
+Now d=9: gcd=3 cycles length8 =>8.
+
+Now d=10: gcd=2 cycles length12 =>4.
+
+Now d=8: gcd=8 cycles length3 =>0.
+
+Now d=12: unique.
+
+Sum 2+4+8+16+2+64+2+0+8+4+2+1 = let's sum again: (2+4+8+16)=30; +2=32; +64=96; +2=98; +0=98; +8=106; +4=110; +2=112; +1=113. Good.
+
+Thus answer is 113.
+
+Now put inside \boxed{113}.
+
+But before finalizing, ensure that the problem expects answer between 0 and 999 inclusive. 113 fits.
+
+Potential pitfalls: Did we consider that segments must be drawn inside the polygon? Usually chords can be drawn inside or outside? Usually in a regular polygon, drawing a segment between vertices could be either inside or outside the polygon (the chord). Usually we consider the straight line segment connecting the two vertices, which lies inside the polygon for convex polygon (regular polygon is convex). So all chords lie inside the polygon. So it's fine.
+
+Now confirm that the problem statement: "Let S be the set of vertices of a regular 24-gon. Find the number of ways to draw 12 segments of equal lengths so that each vertex in S is an endpoint of exactly one of the 12 segments." It didn't say the segments must be distinct? Obviously they are distinct because each vertex used once, so each segment uses two vertices, total 24 vertices used exactly once each, so segments are disjoint (no shared endpoints). They could intersect interiorly, but that's okay.
+
+Thus answer stands.
+
+Now final answer: \boxed{113}.
+
+But let's reflect if there is any nuance about orientation: Could a segment be considered the same if drawn in reverse direction? No, segment is undirected.
+
+Thus final.
+
+Now I'll produce answer with reasoning.
+
+===== RESPONSE =====
+
+
+We consider the vertices of a regular 24-gon labeled $0,1,\dots,23$ (mod $24$).  
+A chord joining two vertices has a length determined by the smaller number of steps along the polygon between them.  
+For a step size $d$ ($1\le d\le 12$), the chord length is the same for all chords $\{i,i+d\}$ (indices mod $24$).  
+
+- If $d<12$, the set of all such chords forms a $2$-regular graph: each vertex is adjacent to $i+d$ and $i-d$.  
+  This graph is a disjoint union of cycles.  
+  Let $g=\gcd(24,d)$. Then the graph consists of $g$ cycles, each of length $L=24/g$.  
+
+  A perfect matching (a set of 12 edges covering every vertex exactly once) exists in a cycle iff its length is even.  
+  If $L$ is even, each cycle contributes exactly $2$ perfect matchings (the two alternating edge choices), so the total number of perfect matchings for this $d$ is $2^{g}$.  
+  If $L$ is odd, there is no perfect matching.
+
+- If $d=12$ (the diameter), each vertex is joined uniquely to the vertex opposite it.  
+  The only way to use only these chords and cover all vertices is to take all $12$ diameters, giving exactly $1$ perfect matching.
+
+Now compute for $d=1,\dots,11$:
+
+| $d$ | $\gcd(24,d)$ | $L=24/\gcd$ | $L$ even? | # matchings |
+|-----|--------------|------------|-----------|-------------|
+| 1   | 1            | 24         | yes       | $2^1=2$    |
+| 2   | 2            | 12         | yes       | $2^2=4$    |
+| 3   | 3            | 8          | yes       | $2^3=8$    |
+| 4   | 4            | 6          | yes       | $2^4=16$   |
+| 5   | 1            | 24         | yes       | $2$        |
+| 6   | 6            | 4          | yes       | $2^6=64$   |
+| 7   | 1            | 24         | yes       | $2$        |
+| 8   | 8            | 3          | **no**    | $0$        |
+| 9   | 3            | 8          | yes       | $2^3=8$    |
+|10   | 2            | 12         | yes       | $2^2=4$    |
+|11   | 1            | 24         | yes       | $2$        |
+
+Sum for $d=1$ to $11$:  
+$2+4+8+16+2+64+2+0+8+4+2 = 112$.
+
+Add the case $d=12$: $+1$.
+
+Total number of ways: $112+1 = 113$.
+
+\[
+\boxed{113}
+\]

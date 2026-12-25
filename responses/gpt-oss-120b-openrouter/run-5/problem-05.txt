@@ -1,0 +1,778 @@
+series: gpt-oss-120b, OpenRouter (DeepInfra)
+model reported by the API: openai/gpt-oss-120b
+request id: gen-1798225782-xlHqr6J8N9HOMS3Lrpeo
+run: 5
+problem: 5
+started: 2026-12-26 02:09:41+07:00
+finished: 2026-12-26 02:13:07+07:00
+tokens in: 154
+tokens out: 8019
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 117000
+system prompt: none
+answer: 279
+expected: 279
+correct: yes
+
+===== REASONING =====
+We need count of permutations of digits 1-8 forming an 8-digit number divisible by 22. Divisible by 22 means divisible by 2 and 11. Divisible by 2: last digit even. Digits available: 2,4,6,8. So last digit must be one of those.
+
+Divisible by 11: for a number with digits a1 a2 ... a8 (from most significant to least), the alternating sum (sum of digits in odd positions minus sum of digits in even positions) must be multiple of 11 (i.e., ≡0 mod 11). For 8-digit number, positions 1,3,5,7 are odd; positions 2,4,6,8 are even. Condition: (a1 + a3 + a5 + a7) - (a2 + a4 + a6 + a8) ≡ 0 mod 11. Equivalent to sums equal modulo 11.
+
+We need count of permutations of digits 1-8 meeting both conditions.
+
+Approach: brute force enumeration mentally? Use combinatorial reasoning. Since 8! =40320, could compute via reasoning. Use generating functions? Let's consider parity condition: last digit must be even, and also included in even positions (position 8 is even). So a8 even.
+
+We need to count permutations where the alternating sum is 0 mod 11.
+
+Let total sum of digits 1-8 = 1+2+...+8 = 36. Let S_odd = sum of digits in odd positions (4 digits), S_even = sum of digits in even positions (4 digits). Then S_odd + S_even = 36. Condition S_odd - S_even ≡ 0 (mod 11) => 2*S_odd ≡ 36 (mod 11) => 2*S_odd ≡ 3 (mod 11) since 36 mod11 =3. Multiply inverse of 2 mod11 which is 6 (since 2*6=12≡1). So S_odd ≡ 3*6 ≡ 18 ≡ 7 (mod 11). So S_odd ≡ 7 mod 11.
+
+Similarly S_even = 36 - S_odd, and then S_odd - S_even = 2*S_odd -36 ≡0 => already satisfied.
+
+Thus requirement: sum of digits in odd positions ≡ 7 (mod 11). Since S_odd is sum of 4 distinct digits from 1-8.
+
+We need to count permutations where last digit (position8) is even, and the sum of digits at odd positions (1,3,5,7) ≡7 (mod 11). Also note that position8 is even position, part of even set.
+
+We can consider selection of which 4 digits go to odd positions, then assign them to the 4 odd slots (1,3,5,7) in any order, and similarly assign remaining digits to even positions (2,4,6,8) with restriction that position8 is even and must be even digit (2,4,6,8). Count accordingly.
+
+Thus approach: Iterate over subsets of size 4 from digits {1..8} whose sum ≡7 mod 11. For each subset, count permutations meeting last digit even.
+
+Let O = subset of 4 digits placed in odd positions. The remaining set E = complement (size 4). Need last digit (position8) ∈ E and even.
+
+So for each subset O with sum condition, we need to count number of permutations where:
+
+- Assign the 4 digits of O to odd positions (positions 1,3,5,7) in any order: 4! ways.
+
+- Assign the 4 digits of E to even positions (2,4,6,8) with restriction that position8 must be even digit. Let's count number of bijections from E to even positions meeting that.
+
+Let E contain some even digits. Since overall digits have four evens: 2,4,6,8. The last digit must be one of them; so we need position8 to be one of the evens present in E. If E contains k even digits (k can be 0 to 4). But position8 must be even, so need k ≥1. Also after choosing which even digit goes to position8, remaining 3 digits of E can be placed arbitrarily in positions 2,4,6 (order 3! ways). So number of assignments = (number of even digits in E) * 3!.
+
+Thus total permutations for a given subset O = 4! * ( #even in E ) * 3!.
+
+Compute: 4! =24, 3! =6, product =144 * (#even in E). So for each O, contributions = 144 * e, where e = number of even digits among the complement set E.
+
+Goal: Sum over all subsets O of size 4 with sum ≡7 mod11, of 144 * e(O). N = 144 * Σ e(O). So we need total sum of even counts over qualifying subsets.
+
+Thus count subsets O (size4) with sum ≡7 mod11 and compute e for each.
+
+Let’s enumerate all 4-element subsets of {1..8}. There are C(8,4)=70 subsets. Could compute sums quickly perhaps using symmetry. Let's list all subsets and compute sum mod 11. Might be manageable manually with some systematic enumeration.
+
+Alternatively we can compute total sum of e over all subsets meeting condition via combinatorial reasoning.
+
+Define for each subset O, e(O) = number of evens not in O (i.e., evens in complement). Since total evens =4, we have e(O) = 4 - (#evens in O). Let v(O) = #evens in O. Then e = 4 - v.
+
+Thus Σ e(O) = Σ (4 - v) = 4 * M - Σ v, where M = number of qualifying subsets O (size4 sum≡7 mod11), and Σ v sum of number of evens in those subsets.
+
+So we need M and total evens count across those subsets.
+
+We can compute via generating functions: choose subset of 4 numbers from 1..8; we need sum condition mod 11 and count evens.
+
+We can treat digits as having parity even/odd.
+
+Let’s list numbers with parity:
+
+Evens: 2,4,6,8.
+
+Odds: 1,3,5,7.
+
+We need subsets of 4 elements, can have v evens where v =0..4.
+
+Let's enumerate possibilities for each v.
+
+For each v, choose v evens from 4 (C(4,v)) and (4-v) odds from 4 (C(4,4-v)). So number of subsets with v evens = C(4,v)*C(4,4-v). That's symmetric.
+
+Now need sum condition.
+
+Let’s compute sums for each combination.
+
+Let’s denote sum of selected evens plus odds.
+
+We could compute all possible sums of 4 numbers with given composition, but maybe compute using generating functions modulo 11.
+
+We can compute using enumeration programmatically in mind? Maybe manual.
+
+Let's list all evens: 2,4,6,8. Their sums for various selections:
+
+Possible sums of v evens:
+
+v=0: sumE=0.
+
+v=1: possible sums: 2,4,6,8.
+
+v=2: sums of two distinct evens: 2+4=6, 2+6=8, 2+8=10, 4+6=10, 4+8=12, 6+8=14. So set {6,8,10,12,14}.
+
+v=3: sums of three evens (i.e., total sum of all evens minus the omitted one): total evens sum =2+4+6+8=20. Omit each: omit 2 =>18, omit4=>16, omit6=>14, omit8=>12. So possible sums: {12,14,16,18}.
+
+v=4: sumE=20.
+
+Similarly odds: 1,3,5,7. Sums for (4-v) odds.
+
+Let’s precompute possible sums of k odds (k =0..4):
+
+k=0 sumO=0.
+
+k=1: 1,3,5,7.
+
+k=2: sums: 1+3=4,1+5=6,1+7=8,3+5=8,3+7=10,5+7=12 => {4,6,8,10,12}.
+
+k=3: sum of three odds = total odds sum 1+3+5+7=16 minus omitted odd. Omit 1 =>15, omit3=>13, omit5=>11, omit7=>9 => {9,11,13,15}.
+
+k=4: sumO=16.
+
+Now for each v, we need total sum = sumE + sumO where we pick a particular selection of evens and odds (distinct). Need sum modulo 11 ≡7.
+
+We also need to count number of subsets achieving each sum, weighted by counts.
+
+Thus for each v, we need to consider all combinations of choosing v evens (specific set) and (4-v) odds (specific set). The total number of subsets with given v is C(4,v) * C(4,4-v). That's the total count across all possible selections.
+
+But sum distribution not uniform; we need to count how many of those subsets have sum ≡7 mod 11.
+
+We can perhaps compute using generating function approach: treat each number with variable x^{value} y^{parity?} but maybe easier to brute force list all 70 subsets? Could be manageable manually with systematic enumeration.
+
+Let's try enumerating subsets by composition.
+
+Option: compute all subsets sums quickly using mental table.
+
+We could list all 4-element subsets of {1..8}. Use complement symmetry: sum of subset + sum of complement = 36. So condition sum ≡7 mod11 implies complement sum ≡ 36-7 =29 ≡ 7 (since 29 mod11 =7 also). So condition symmetric; both subset and complement satisfy same mod condition. That's fine.
+
+Thus half of subsets may satisfy? Not necessarily.
+
+Let's try brute enumeration perhaps with some organization.
+
+I'll write numbers 1-8. Choose 4.
+
+Better to compute using generating function: polynomial P(t) = ∏_{i=1}^8 (1 + t^{i}) and look at coefficient of t^{s} for subsets of size 4 (need also track size). Use two-variable generating function: ∏_{i=1}^8 (1 + x t^{i}) where x tracks number selected. Then coefficient of x^4 t^{s} is number of subsets of size4 with sum s. Need to compute modulo 11 condition. Could compute using modular arithmetic only, but we also need count of evens. Could incorporate another variable for evens maybe y.
+
+But manual calculation maybe still doable.
+
+Let's attempt enumeration.
+
+I'll list all 4-element subsets sorted.
+
+We can think of choosing complement of 4 elements, but same.
+
+Let's generate subsets using combinations:
+
+Start with smallest element 1.
+
+Subsets containing 1:
+
+Choose 3 more from {2,3,4,5,6,7,8}.
+
+List combinations (I can compute sums quickly). Let's make table with sum.
+
+I'll proceed systematically:
+
+(1,2,3,4) sum=10
+(1,2,3,5) sum=11
+(1,2,3,6) sum=12
+(1,2,3,7) sum=13
+(1,2,3,8) sum=14
+
+(1,2,4,5) sum=12
+(1,2,4,6) sum=13
+(1,2,4,7) sum=14
+(1,2,4,8) sum=15
+
+(1,2,5,6) sum=14
+(1,2,5,7) sum=15
+(1,2,5,8) sum=16
+
+(1,2,6,7) sum=16
+(1,2,6,8) sum=17
+
+(1,2,7,8) sum=18
+
+(1,3,4,5) sum=13
+(1,3,4,6) sum=14
+(1,3,4,7) sum=15
+(1,3,4,8) sum=16
+
+(1,3,5,6) sum=15
+(1,3,5,7) sum=16
+(1,3,5,8) sum=17
+
+(1,3,6,7) sum=17
+(1,3,6,8) sum=18
+
+(1,3,7,8) sum=19
+
+(1,4,5,6) sum=16
+(1,4,5,7) sum=17
+(1,4,5,8) sum=18
+
+(1,4,6,7) sum=18
+(1,4,6,8) sum=19
+
+(1,4,7,8) sum=20
+
+(1,5,6,7) sum=19
+(1,5,6,8) sum=20
+
+(1,5,7,8) sum=21
+
+(1,6,7,8) sum=22
+
+Now subsets not containing 1 (i.e., start with 2 but not 1). But we need all combinations; the above includes all subsets with 1. Number of subsets with 1 is C(7,3)=35. So we have 35 listed. Need additional 35 subsets without 1.
+
+Now continue with smallest element 2 (but not 1):
+
+Choose 3 more from {3,4,5,6,7,8}.
+
+List:
+
+(2,3,4,5) sum=14
+(2,3,4,6) sum=15
+(2,3,4,7) sum=16
+(2,3,4,8) sum=17
+
+(2,3,5,6) sum=16
+(2,3,5,7) sum=17
+(2,3,5,8) sum=18
+
+(2,3,6,7) sum=18
+(2,3,6,8) sum=19
+
+(2,3,7,8) sum=20
+
+(2,4,5,6) sum=17
+(2,4,5,7) sum=18
+(2,4,5,8) sum=19
+
+(2,4,6,7) sum=19
+(2,4,6,8) sum=20
+
+(2,4,7,8) sum=21
+
+(2,5,6,7) sum=20
+(2,5,6,8) sum=21
+
+(2,5,7,8) sum=22
+
+(2,6,7,8) sum=23
+
+Now subsets starting with 3 (no 1 or2):
+
+Choose 3 more from {4,5,6,7,8}.
+
+(3,4,5,6) sum=18
+(3,4,5,7) sum=19
+(3,4,5,8) sum=20
+
+(3,4,6,7) sum=20
+(3,4,6,8) sum=21
+
+(3,4,7,8) sum=22
+
+(3,5,6,7) sum=21
+(3,5,6,8) sum=22
+
+(3,5,7,8) sum=23
+
+(3,6,7,8) sum=24
+
+Now subsets starting with 4 (no 1,2,3):
+
+Choose 3 more from {5,6,7,8}.
+
+(4,5,6,7) sum=22
+(4,5,6,8) sum=23
+(4,5,7,8) sum=24
+(4,6,7,8) sum=25
+
+Now subsets starting with 5 (no 1-4): need 3 more from {6,7,8}.
+
+(5,6,7,8) sum=26
+
+Now we've enumerated all 70 subsets. Let's verify count: numbers we listed: 35 with 1, then we listed subsets with 2 but not 1: C(6,3)=20. Did we count 20? Let's see: we listed from (2,3,4,5) to (2,6,7,8). Count them: let's count lines: I'll count:
+
+1 (2,3,4,5)
+2 (2,3,4,6)
+3 (2,3,4,7)
+4 (2,3,4,8)
+5 (2,3,5,6)
+6 (2,3,5,7)
+7 (2,3,5,8)
+8 (2,3,6,7)
+9 (2,3,6,8)
+10 (2,3,7,8)
+11 (2,4,5,6)
+12 (2,4,5,7)
+13 (2,4,5,8)
+14 (2,4,6,7)
+15 (2,4,6,8)
+16 (2,4,7,8)
+17 (2,5,6,7)
+18 (2,5,6,8)
+19 (2,5,7,8)
+20 (2,6,7,8) -> yes 20.
+
+Next, subsets with 3 but not 1,2: C(5,3)=10. We listed: from (3,4,5,6) to (3,6,7,8). Count: let's count:
+
+1 (3,4,5,6)
+2 (3,4,5,7)
+3 (3,4,5,8)
+4 (3,4,6,7)
+5 (3,4,6,8)
+6 (3,4,7,8)
+7 (3,5,6,7)
+8 (3,5,6,8)
+9 (3,5,7,8)
+10 (3,6,7,8) =>10.
+
+Next subsets with 4 but not 1-3: C(4,3)=4. Listed: (4,5,6,7), (4,5,6,8), (4,5,7,8), (4,6,7,8) =>4.
+
+Finally subset with 5 not 1-4: C(3,3)=1: (5,6,7,8). Totals: 35+20+10+4+1 =70 good.
+
+Now we need for each subset compute sum modulo 11 and count evens v.
+
+We also need v (number of evens) to compute e = 4 - v.
+
+We can compute both simultaneously.
+
+Let's annotate each subset with v (evens count) and sum.
+
+We can process our list.
+
+I'll create a table.
+
+First, define even digits: 2,4,6,8.
+
+Let's go through subsets with 1.
+
+I'll rewrite each subset, compute v.
+
+1. (1,2,3,4): evens 2,4 => v=2. sum=10. 10 mod11 =10.
+
+2. (1,2,3,5): evens 2 => v=1. sum=11 mod11=0.
+
+3. (1,2,3,6): evens 2,6 => v=2. sum=12 mod11=1.
+
+4. (1,2,3,7): evens 2 => v=1. sum=13 mod11=2.
+
+5. (1,2,3,8): evens 2,8 => v=2. sum=14 mod=3.
+
+6. (1,2,4,5): evens 2,4 => v=2. sum=12 mod1.
+
+7. (1,2,4,6): evens 2,4,6 => v=3. sum=13 mod2.
+
+8. (1,2,4,7): evens 2,4 => v=2. sum=14 mod3.
+
+9. (1,2,4,8): evens 2,4,8 => v=3. sum=15 mod4.
+
+10. (1,2,5,6): evens 2,6 => v=2. sum=14 mod3.
+
+11. (1,2,5,7): evens 2 => v=1. sum=15 mod4.
+
+12. (1,2,5,8): evens 2,8 => v=2. sum=16 mod5.
+
+13. (1,2,6,7): evens 2,6 => v=2. sum=16 mod5.
+
+14. (1,2,6,8): evens 2,6,8 => v=3. sum=17 mod6.
+
+15. (1,2,7,8): evens 2,8 => v=2. sum=18 mod7.
+
+16. (1,3,4,5): evens 4 => v=1. sum=13 mod2.
+
+17. (1,3,4,6): evens 4,6 => v=2. sum=14 mod3.
+
+18. (1,3,4,7): evens 4 => v=1. sum=15 mod4.
+
+19. (1,3,4,8): evens 4,8 => v=2. sum=16 mod5.
+
+20. (1,3,5,6): evens 6 => v=1. sum=15 mod4.
+
+21. (1,3,5,7): evens none => v=0. sum=16 mod5.
+
+22. (1,3,5,8): evens 8 => v=1. sum=17 mod6.
+
+23. (1,3,6,7): evens 6 => v=1. sum=17 mod6.
+
+24. (1,3,6,8): evens 6,8 => v=2. sum=18 mod7.
+
+25. (1,3,7,8): evens 8 => v=1. sum=19 mod8.
+
+26. (1,4,5,6): evens 4,6 => v=2. sum=16 mod5.
+
+27. (1,4,5,7): evens 4 => v=1. sum=17 mod6.
+
+28. (1,4,5,8): evens 4,8 => v=2. sum=18 mod7.
+
+29. (1,4,6,7): evens 4,6 => v=2. sum=18 mod7.
+
+30. (1,4,6,8): evens 4,6,8 => v=3. sum=19 mod8.
+
+31. (1,4,7,8): evens 4,8 => v=2. sum=20 mod9.
+
+32. (1,5,6,7): evens 6 => v=1. sum=19 mod8.
+
+33. (1,5,6,8): evens 6,8 => v=2. sum=20 mod9.
+
+34. (1,5,7,8): evens 8 => v=1. sum=21 mod10.
+
+35. (1,6,7,8): evens 6,8 => v=2. sum=22 mod0 (since 22 mod11 =0).
+
+Now subsets with 2 (no 1). We'll compute similarly.
+
+36. (2,3,4,5): evens 2,4 => v=2. sum=14 mod3.
+
+37. (2,3,4,6): evens 2,4,6 => v=3. sum=15 mod4.
+
+38. (2,3,4,7): evens 2,4 => v=2. sum=16 mod5.
+
+39. (2,3,4,8): evens 2,4,8 => v=3. sum=17 mod6.
+
+40. (2,3,5,6): evens 2,6 => v=2. sum=16 mod5.
+
+41. (2,3,5,7): evens 2 => v=1. sum=17 mod6.
+
+42. (2,3,5,8): evens 2,8 => v=2. sum=18 mod7.
+
+43. (2,3,6,7): evens 2,6 => v=2. sum=18 mod7.
+
+44. (2,3,6,8): evens 2,6,8 => v=3. sum=19 mod8.
+
+45. (2,3,7,8): evens 2,8 => v=2. sum=20 mod9.
+
+46. (2,4,5,6): evens 2,4,6 => v=3. sum=17 mod6.
+
+47. (2,4,5,7): evens 2,4 => v=2. sum=18 mod7.
+
+48. (2,4,5,8): evens 2,4,8 => v=3. sum=19 mod8.
+
+49. (2,4,6,7): evens 2,4,6 => v=3. sum=19 mod8.
+
+50. (2,4,6,8): evens 2,4,6,8 => v=4. sum=20 mod9.
+
+51. (2,4,7,8): evens 2,4,8 => v=3. sum=21 mod10.
+
+52. (2,5,6,7): evens 2,6 => v=2. sum=20 mod9.
+
+53. (2,5,6,8): evens 2,6,8 => v=3. sum=21 mod10.
+
+54. (2,5,7,8): evens 2,8 => v=2. sum=22 mod0.
+
+55. (2,6,7,8): evens 2,6,8 => v=3. sum=23 mod1.
+
+Now subsets with 3 (no 1,2):
+
+56. (3,4,5,6): evens 4,6 => v=2. sum=18 mod7.
+
+57. (3,4,5,7): evens 4 => v=1. sum=19 mod8.
+
+58. (3,4,5,8): evens 4,8 => v=2. sum=20 mod9.
+
+59. (3,4,6,7): evens 4,6 => v=2. sum=20 mod9.
+
+60. (3,4,6,8): evens 4,6,8 => v=3. sum=21 mod10.
+
+61. (3,4,7,8): evens 4,8 => v=2. sum=22 mod0.
+
+62. (3,5,6,7): evens 6 => v=1. sum=21 mod10.
+
+63. (3,5,6,8): evens 6,8 => v=2. sum=22 mod0.
+
+64. (3,5,7,8): evens 8 => v=1. sum=23 mod1.
+
+65. (3,6,7,8): evens 6,8 => v=2. sum=24 mod2.
+
+Now subsets with 4 (no 1-3):
+
+66. (4,5,6,7): evens 4,6 => v=2. sum=22 mod0.
+
+67. (4,5,6,8): evens 4,6,8 => v=3. sum=23 mod1.
+
+68. (4,5,7,8): evens 4,8 => v=2. sum=24 mod2.
+
+69. (4,6,7,8): evens 4,6,8 => v=3. sum=25 mod3.
+
+Finally subset 70:
+
+70. (5,6,7,8): evens 6,8 => v=2. sum=26 mod4.
+
+Great.
+
+Now we need to identify subsets where sum mod 11 ≡ 7 (i.e., remainder 7). From table we have remainders.
+
+Let's collect those with remainder 7.
+
+From above list:
+
+1) (1,2,3,8) sum 14 mod3 no.
+
+We need remainder 7.
+
+Let's scan each entry.
+
+I'll go through list with remainder values noted.
+
+I'll record for each subset (index) if remainder 7, also note v.
+
+Let's do.
+
+From first 35 (with 1):
+
+1 remainder10 no.
+
+2 rem0 no.
+
+3 rem1 no.
+
+4 rem2 no.
+
+5 rem3 no.
+
+6 rem1 no.
+
+7 rem2 no.
+
+8 rem3 no.
+
+9 rem4 no.
+
+10 rem3 no.
+
+11 rem4 no.
+
+12 rem5 no.
+
+13 rem5 no.
+
+14 rem6 no.
+
+15 rem7 yes. Subset (1,2,7,8) v=2. remainder7.
+
+16 rem2 no.
+
+17 rem3 no.
+
+18 rem4 no.
+
+19 rem5 no.
+
+20 rem4 no.
+
+21 rem5 no.
+
+22 rem6 no.
+
+23 rem6 no.
+
+24 rem7 yes. Subset (1,3,6,8) v=2.
+
+25 rem8 no.
+
+26 rem5 no.
+
+27 rem6 no.
+
+28 rem7 yes. Subset (1,4,5,8) v=2.
+
+29 rem7 yes. Subset (1,4,6,7) v=2.
+
+30 rem8 no.
+
+31 rem9 no.
+
+32 rem8 no.
+
+33 rem9 no.
+
+34 rem10 no.
+
+35 rem0 no (since remainder 0). So from first group, we have subsets with remainder7: indices 15,24,28,29. That's 4 subsets. Their v values: (1,2,7,8) v=2; (1,3,6,8) v=2; (1,4,5,8) v=2; (1,4,6,7) v=2. All have v=2. Good.
+
+Now second group (starting with 2, no 1):
+
+36 rem3 no.
+
+37 rem4 no.
+
+38 rem5 no.
+
+39 rem6 no.
+
+40 rem5 no.
+
+41 rem6 no.
+
+42 rem7 yes. (2,3,5,8) v=2.
+
+43 rem7 yes. (2,3,6,7) v=2.
+
+44 rem8 no.
+
+45 rem9 no.
+
+46 rem6 no.
+
+47 rem7 yes. (2,4,5,7) v=2.
+
+48 rem8 no.
+
+49 rem8 no.
+
+50 rem9 no.
+
+51 rem10 no.
+
+52 rem9 no.
+
+53 rem10 no.
+
+54 rem0 no.
+
+55 rem1 no.
+
+So from second group, remainder7 subsets: (2,3,5,8) v=2; (2,3,6,7) v=2; (2,4,5,7) v=2. That's 3 subsets.
+
+Now third group (starting with 3, no 1,2):
+
+56 rem7 yes. (3,4,5,6) v=2.
+
+57 rem8 no.
+
+58 rem9 no.
+
+59 rem9 no.
+
+60 rem10 no.
+
+61 rem0 no.
+
+62 rem10 no.
+
+63 rem0 no.
+
+64 rem1 no.
+
+65 rem2 no.
+
+Thus only (3,4,5,6) v=2 qualifies. That's 1 subset.
+
+Fourth group (starting with 4, no 1-3):
+
+66 rem0 no.
+
+67 rem1 no.
+
+68 rem2 no.
+
+69 rem3 no.
+
+So none.
+
+Fifth group (5,6,7,8):
+
+70 rem4 no.
+
+Thus total qualifying subsets M = 4+3+1 =8 subsets.
+
+All have v = 2 (i.e., exactly two evens in O). Let's verify if any subset with v different appears? Our list shows all qualifying have v=2. Good.
+
+Thus for each such subset, e = 4 - v = 2 (since complement has 2 evens). So each contributes 144 * e = 144*2 = 288 permutations.
+
+Thus N = number of permutations = sum contributions = 8 * 288 = 2304.
+
+Check: 8*288 = (8*200=1600)+(8*88=704)=2304.
+
+Now we need difference between N and 2025: N - 2025 = 2304 - 2025 = 279.
+
+The problem says "Find the difference between N and 2025." Likely absolute difference? Usually "difference between N and 2025" could mean N - 2025? ambiguous but we have positive 279.
+
+Now need final answer integer between 0 and 999 inclusive, we got 279.
+
+Thus final answer \boxed{279}.
+
+===== RESPONSE =====
+The integer must be divisible by \(22\); therefore it must be divisible by \(2\) and \(11\).
+
+---
+
+### 1.  Divisibility by \(2\)
+
+The last digit (position 8) must be even, i.e. one of \(\{2,4,6,8\}\).
+
+---
+
+### 2.  Divisibility by \(11\)
+
+For an \(8\)-digit number \(a_1a_2\ldots a_8\),
+
+\[
+(a_1+a_3+a_5+a_7)-(a_2+a_4+a_6+a_8)\equiv0\pmod{11}.
+\]
+
+Let  
+
+\[
+S_{\text{odd}}=a_1+a_3+a_5+a_7 .
+\]
+
+Since the total sum of the digits \(1,2,\ldots,8\) is \(36\),
+
+\[
+S_{\text{odd}}-(36-S_{\text{odd}})\equiv0\pmod{11}
+\Longrightarrow 2S_{\text{odd}}\equiv36\pmod{11}
+\Longrightarrow S_{\text{odd}}\equiv7\pmod{11}.
+\]
+
+Thus the four digits placed in the odd positions must have a sum congruent to \(7\pmod{11}\).
+
+---
+
+### 3.  Choose the four odd‑position digits
+
+We must choose a 4‑element subset \(O\) of \(\{1,\dots ,8\}\) whose sum is \( \equiv7\pmod{11}\).
+There are \(\binom84=70\) such subsets; we enumerate them (or compute by hand) and find the ones satisfying the condition.
+
+The eight subsets that work are  
+
+\[
+\begin{aligned}
+&\{1,2,7,8\},\; \{1,3,6,8\},\; \{1,4,5,8\},\; \{1,4,6,7\},\\
+&\{2,3,5,8\},\; \{2,3,6,7\},\; \{2,4,5,7\},\; \{3,4,5,6\}.
+\end{aligned}
+\]
+
+Each of these subsets contains exactly two even digits.
+
+---
+
+### 4.  Arrange the digits
+
+*The odd positions* (1, 3, 5, 7) can receive the four digits of \(O\) in \(4! = 24\) ways.
+
+*The even positions* (2, 4, 6, 8) receive the remaining four digits.  
+Since the last digit (position 8) must be even, we first choose which even digit from the complement goes to position 8 (there are \(2\) choices, because the complement also has exactly two evens).  
+The other three even‑position digits can be arranged in \(3! = 6\) ways.
+
+Hence for a given subset \(O\) we have  
+
+\[
+24 \times 2 \times 6 = 144 \times 2 = 288
+\]
+
+permutations.
+
+---
+
+### 5.  Total number divisible by \(22\)
+
+\[
+N = 8 \times 288 = 2304.
+\]
+
+---
+
+### 6.  Required difference
+
+\[
+N-2025 = 2304-2025 = 279.
+\]
+
+\[
+\boxed{279}
+\]

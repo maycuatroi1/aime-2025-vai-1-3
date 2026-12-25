@@ -1,0 +1,370 @@
+series: gpt-oss-120b, OpenRouter (DeepInfra)
+model reported by the API: openai/gpt-oss-120b
+request id: gen-1798225398-IS0nA4cdohbro9ftqZWg
+run: 3
+problem: 27
+started: 2026-12-26 02:03:18+07:00
+finished: 2026-12-26 02:05:54+07:00
+tokens in: 333
+tokens out: 4148
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 117000
+system prompt: none
+answer: 19
+expected: 19
+correct: yes
+
+===== REASONING =====
+We have polygon with vertex A1 common to many triangles. For i=2..10, triangle A_i A1 A_{i+1} has area 1 and cosine of angle at A1 is 12/13. So each triangle has side lengths from A1 to Ai and A1 to A_{i+1}. Let denote r_i = A1Ai length. Then for each i, we know area formula: area = (1/2) * r_i * r_{i+1} * sin(theta) where theta = angle A_i A1 A_{i+1}. Given cos theta =12/13, so sin theta = sqrt(1 - (12/13)^2) = sqrt(1 - 144/169) = sqrt(25/169) =5/13 (positive). Since polygon non-convex but maybe angles at A1 could be interior? Probably small acute? Cos positive, sin positive.
+
+Thus area condition: (1/2) r_i r_{i+1} * (5/13) = 1. So r_i r_{i+1} = 2 * 13 /5 = 26/5 = 5.2.
+
+Thus product of successive distances from A1 is constant: r_i r_{i+1} = 26/5 for i=2..10. That gives a recurrence: r_{i+1} = (26/5)/r_i.
+
+Thus sequence r_2, r_3, ..., r_{11}. We have 10 equations linking 10 successive pairs from i=2 to 10, which involve r_2 through r_{11}. That is 9 equations? Wait i runs 2 to 10 inclusive, that's 9? Actually count: 2,3,4,5,6,7,8,9,10 => nine equations. Wait there are 11 vertices, indices 1..11. Triangles use vertices (Ai, A1, A_{i+1}) for i=2..10 (i+1 up to 11). So we have triangles for pairs (2,3), (3,4), ... (10,11). That's 9 triangles. So product condition for i=2..10 gives 9 equations linking r_i * r_{i+1}=c where c=26/5. So we have r_2..r_{11}. That's 10 variables, 9 equations, leaving one degree of freedom.
+
+We also know perimeter sum of all sides A1A2 + A2A3 + ... + A10A11 + A11A1 =20. Note polygon is non-convex; but side lengths between consecutive vertices are edges of polygon. We need compute A1A2 + A1A11? Actually question asks sum of these two edges from A1 to its adjacent vertices A2 and A11. So we need r_2 + r_{11}. We have unknown.
+
+We also have edge lengths between consecutive non-A1 vertices, i.e., A_i A_{i+1} for i=2..10. Their lengths can be expressed using law of cos in triangle A_i A1 A_{i+1}: side opposite angle at A1 is A_i A_{i+1}. So length d_i = A_iA_{i+1} given by law of cos: d_i^2 = r_i^2 + r_{i+1}^2 - 2 r_i r_{i+1} cos theta. Cos =12/13. Since r_i r_{i+1}=c. So d_i^2 = r_i^2 + r_{i+1}^2 - 2c * (12/13). Compute constant: 2c *12/13 = 2*(26/5)*12/13 = (52/5)*(12/13) = (52*12)/(5*13) = (624)/(65) = 9.6? Let's compute: 65*9 =585, remainder 39, so 9.6. Indeed 624/65 = 9.6 = 48/5.
+
+Thus d_i^2 = r_i^2 + r_{i+1}^2 - 48/5.
+
+Now perimeter P = r_2 + r_{11} + sum_{i=2}^{10} d_i =20.
+
+We need to express sum of d_i in terms of r_i.
+
+We have recurrence r_{i+1}=c/r_i. So we can express r_i alternately. Let's define r_2 = x. Then r_3 = c/x. r_4 = c / (c/x) = x. So pattern repeats every 2: r_i alternates between x and c/x for successive indices. Let's verify: r_2 = x; r_3 = c/x; r_4 = c/(c/x) = x; r_5 = c/x; etc. So for even i (i even), r_i = x; for odd i (i odd) with i>=3? Let's map: i=2 (even) x; i=3 (odd) c/x; i=4 (even) x; i=5 odd c/x; ... up to i=11? 11 is odd, so r_{11}=c/x.
+
+Thus r_{11}=c/x. Good.
+
+Thus the unknown sum r_2 + r_{11} = x + c/x.
+
+Now compute d_i for i=2..10. Let's compute for each i. For i even? Let's list r_i and r_{i+1}:
+
+i=2: r_2 = x, r_3 = c/x. So d_2^2 = x^2 + (c/x)^2 - 48/5.
+
+i=3: r_3 = c/x, r_4 = x. Same expression symmetric => same d_3^2 = (c/x)^2 + x^2 - 48/5 = same as d_2^2.
+
+Thus all d_i are equal? Since each consecutive pair is (x, c/x) alternating, each pair consists of same two values regardless of order, so d_i constant for i=2..10 (9 edges). Indeed each d_i corresponds to triangle with sides x and c/x. So d_i = d constant.
+
+Thus perimeter P = x + c/x + 9 d =20.
+
+Now compute d from known x? Use law of cos: d^2 = x^2 + (c/x)^2 - 48/5.
+
+Let’s denote c = 26/5.
+
+Compute expression: d^2 = x^2 + (c^2 / x^2) - 48/5.
+
+We need also perhaps relation from triangle area? Already used area.
+
+Now we have unknown x. Use perimeter equation: x + c/x + 9 d =20.
+
+Goal compute x + c/x (i.e., sum we need). Let's denote S = x + c/x.
+
+We also have d expressed via x.
+
+Let’s attempt to solve.
+
+Let’s set y = x^2. Then c/x = c / sqrt(y). So S = sqrt(y) + c/ sqrt(y) = (y + c)/ sqrt(y).
+
+But maybe we can avoid radicals.
+
+Let’s compute d^2 in terms of y: d^2 = y + c^2 / y - 48/5.
+
+Now d = sqrt( y + c^2 / y - 48/5 ).
+
+Our equation: S + 9 d =20.
+
+We need S.
+
+Plug S expression.
+
+Let’s compute constants: c = 26/5 = 5.2. c^2 = (26/5)^2 = 676/25 = 27.04.
+
+48/5 = 9.6.
+
+Thus d^2 = y + 27.04 / y - 9.6.
+
+Simplify using fractions: keep rational.
+
+c = 26/5. c^2 = 676/25.
+
+Thus d^2 = y + (676/25)/ y - 48/5.
+
+Compute 48/5 = 240/25.
+
+Thus d^2 = y + (676/25)/ y - 240/25.
+
+Let's write y rational variable.
+
+Let’s denote y = t (positive). Then d^2 = t + 676/(25 t) - 240/25.
+
+Now S = sqrt(t) + (26/5)/ sqrt(t) = (t + 26/5 * sqrt(t? wait) Actually S = sqrt(t) + c / sqrt(t). Not easy.
+
+But perhaps we can square S: S^2 = t + c^2 / t + 2c.
+
+Compute: S^2 = t + c^2 / t + 2c.
+
+Because (a+b)^2 = a^2 + b^2 +2ab; a = sqrt(t), b = c/ sqrt(t). Then a^2 = t, b^2 = c^2 / t, 2ab = 2c.
+
+Thus S^2 = t + c^2/t + 2c.
+
+Notice that t + c^2/t appears also in d^2 expression plus constant.
+
+Indeed d^2 = (t + c^2/t) - 48/5.
+
+Thus S^2 = d^2 + 48/5 + 2c.
+
+Compute constants: 2c = 2*26/5 = 52/5 = 10.4. 48/5 = 9.6. Sum = (52+48)/5 =100/5 =20.
+
+Thus S^2 = d^2 + 20.
+
+Great! So we have relationship.
+
+Now we have perimeter: S + 9 d =20.
+
+We need S.
+
+We have also S^2 = d^2 +20.
+
+We can solve system for positive S,d.
+
+Let’s treat variables: S >0, d>0.
+
+From S^2 - d^2 =20 => (S - d)(S + d) =20.
+
+Also S + 9d =20.
+
+We can solve.
+
+Let’s denote u = S - d, v = S + d. Then uv =20, and also we can express S + 9d = (S + d) + 8d = v + 8d =20.
+
+But d = (v - u)/2 because S = (v+u)/2, d = (v - u)/2.
+
+Plug into S+9d = (v+u)/2 +9*(v - u)/2 = [ (v+u) +9(v - u) ] /2 = [ v+u +9v -9u ]/2 = [10v -8u]/2 = 5v -4u =20.
+
+Thus 5v -4u =20, and uv=20.
+
+We need S = (v+u)/2.
+
+Solve for u,v positive (since S,d positive). From uv=20 => u =20/v.
+
+Plug into 5v -4(20/v) =20.
+
+Compute: 5v -80/v =20.
+
+Multiply v: 5v^2 -80 =20v.
+
+=> 5v^2 -20v -80 =0.
+
+Divide 5: v^2 -4v -16 =0.
+
+Solve: v = [4 ± sqrt(16 +64)]/2 = [4 ± sqrt80]/2 = [4 ± 4√5]/2 = 2 ± 2√5.
+
+Since v = S + d >0 and presumably larger than u, pick positive larger root: v = 2 + 2√5 (since √5≈2.236, 2+2*2.236=6.472). The other root 2 -2√5 negative (~-2.472), not allowed for positive v. So v = 2 + 2√5.
+
+Then u = 20 / v = 20 / (2+2√5) = factor 2: = 20 /[2(1+√5)] =10/(1+√5). Rationalize: multiply numerator denominator by (1-√5): 10(1-√5)/(1-5) =10(1-√5)/(-4) = - (10/4)(1-√5) = -(5/2)(1-√5)= (5/2)(√5-1). Since √5≈2.236, u ≈ (5/2)*(1.236)= (2.5*1.236)=3.09. Positive indeed.
+
+Thus S = (v+u)/2 = ( (2+2√5) + (5/2)(√5-1) ) /2.
+
+Compute common denominator 2: Let's convert v to fraction with denominator 2: v = (4+4√5)/2.
+
+u = (5/2)(√5-1) = (5√5 -5)/2.
+
+Add: numerator sum = (4+4√5 +5√5 -5)/2 = ( (4-5) + (4√5+5√5) )/2 = ( -1 +9√5 )/2.
+
+Thus S = [ ( -1 + 9√5 )/2 ] /2 = ( -1 + 9√5 ) /4.
+
+Thus S = (9√5 -1)/4.
+
+Thus required sum A1A2 + A1A11 = S = (9√5 -1)/4.
+
+Now express as m sqrt n - p over q.
+
+Here m=9, n=5, p=1, q=4. Check conditions: n squarefree, yes. No prime divides all of m,p,q: primes dividing m=3; p=1 none; q=2. No common prime dividing all (since p=1). So ok.
+
+Thus m+n+p+q = 9+5+1+4 = 19.
+
+Answer 19.
+
+Check integer between 0 and 999.
+
+Thus final answer \boxed{19}.
+
+===== RESPONSE =====
+Let  
+
+\[
+r_i=A_1A_i ,\qquad i=2,\dots ,11 .
+\]
+
+For each \(i=2,\dots ,10\)
+
+\[
+\text{area}\bigl(\triangle A_iA_1A_{i+1}\bigr)=1 ,\qquad 
+\cos\angle A_iA_1A_{i+1}= \frac{12}{13}.
+\]
+
+---
+
+### 1.  Relation between successive radii  
+
+The area of \(\triangle A_iA_1A_{i+1}\) is  
+
+\[
+\frac12 r_i r_{i+1}\sin\theta =1,\qquad 
+\theta=\angle A_iA_1A_{i+1}.
+\]
+
+Since \(\cos\theta=12/13\),
+
+\[
+\sin\theta=\sqrt{1-\left(\frac{12}{13}\right)^2}=\frac{5}{13}.
+\]
+
+Hence  
+
+\[
+\frac12 r_i r_{i+1}\frac{5}{13}=1\Longrightarrow r_i r_{i+1}= \frac{26}{5}=c .
+\tag{1}
+\]
+
+Thus  
+
+\[
+r_{i+1}= \frac{c}{r_i},\qquad c=\frac{26}{5}.
+\]
+
+Starting with \(r_2=x\),
+
+\[
+r_3=\frac{c}{x},\; r_4=x,\; r_5=\frac{c}{x},\dots ,\; r_{11}= \frac{c}{x}.
+\]
+
+So the distances from \(A_1\) alternate between \(x\) and \(\frac{c}{x}\).
+
+---
+
+### 2.  Length of the other sides  
+
+In \(\triangle A_iA_1A_{i+1}\),
+
+\[
+A_iA_{i+1}^2=r_i^2+r_{i+1}^2-2r_i r_{i+1}\cos\theta.
+\]
+
+Using \(r_i r_{i+1}=c\) and \(\cos\theta=12/13\),
+
+\[
+A_iA_{i+1}^2=r_i^2+r_{i+1}^2-\frac{24c}{13}
+        =r_i^2+r_{i+1}^2-\frac{48}{5}.
+\]
+
+Because each consecutive pair \((r_i,r_{i+1})\) is \((x,\frac{c}{x})\), all nine sides  
+\(A_2A_3,\dots ,A_{10}A_{11}\) have the same length; denote it by \(d\):
+
+\[
+d^{2}=x^{2}+\frac{c^{2}}{x^{2}}-\frac{48}{5}. \tag{2}
+\]
+
+---
+
+### 3.  Perimeter condition  
+
+The perimeter equals  
+
+\[
+x+\frac{c}{x}+9d =20. \tag{3}
+\]
+
+Let  
+
+\[
+S=x+\frac{c}{x}\quad\text{(the quantity we need)}.
+\]
+
+From (2),
+
+\[
+d^{2}= \bigl(x^{2}+c^{2}/x^{2}\bigr)-\frac{48}{5}.
+\]
+
+But  
+
+\[
+S^{2}=x^{2}+c^{2}/x^{2}+2c,
+\]
+
+so  
+
+\[
+S^{2}=d^{2}+ \frac{48}{5}+2c = d^{2}+20. \tag{4}
+\]
+
+Thus we have the system  
+
+\[
+\begin{cases}
+S+9d=20,\\
+S^{2}=d^{2}+20.
+\end{cases}
+\]
+
+---
+
+### 4.  Solving for \(S\)  
+
+Write \(u=S-d\) and \(v=S+d\).  
+Then \(uv=20\) (from (4)) and  
+
+\[
+S+9d = \frac{v+u}{2}+9\frac{v-u}{2}=5v-4u =20.
+\]
+
+Using \(u=20/v\),
+
+\[
+5v-4\frac{20}{v}=20\Longrightarrow 5v^{2}-20v-80=0
+\Longrightarrow v^{2}-4v-16=0.
+\]
+
+Hence  
+
+\[
+v = 2+2\sqrt5\quad (\text{positive root}),\qquad 
+u = \frac{20}{v}= \frac{5}{2}(\sqrt5-1).
+\]
+
+Now  
+
+\[
+S=\frac{v+u}{2}= \frac{9\sqrt5-1}{4}.
+\]
+
+Therefore  
+
+\[
+A_1A_2 + A_1A_{11}= S = \frac{9\sqrt5-1}{4}.
+\]
+
+---
+
+### 5.  Required sum  
+
+The expression is \(\displaystyle\frac{m\sqrt n-p}{q}\) with  
+
+\[
+m=9,\; n=5,\; p=1,\; q=4.
+\]
+
+Thus  
+
+\[
+m+n+p+q = 9+5+1+4 = 19.
+\]
+
+\[
+\boxed{19}
+\]

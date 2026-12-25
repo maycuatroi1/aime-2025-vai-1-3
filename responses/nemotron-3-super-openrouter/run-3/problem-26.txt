@@ -1,0 +1,342 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225128-LrqfC0H6n5xr5PEuuPrv
+run: 3
+problem: 26
+started: 2026-12-26 01:58:48+07:00
+finished: 2026-12-26 02:01:07+07:00
+tokens in: 103
+tokens out: 11495
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 113
+expected: 113
+correct: yes
+
+===== REASONING =====
+We need to parse problem: S is set of vertices of a regular 24-gon. We need to draw 12 segments of equal lengths such that each vertex is endpoint of exactly one segment. So we partition the 24 vertices into 12 pairs, and connect each pair by a segment. All 12 segments must have the same length. Since polygon is regular, length of segment between two vertices depends only on the number of steps around the polygon (i.e., chord length determined by the difference mod 24). So we need a perfect matching of the 24 vertices such that each edge has the same chord length (i.e., same distance between vertices around the circle). The chord lengths possible: For vertices labelled 0 to 23 (mod 24), the chord between i and j has step difference d = min(|i-j|, 24-|i-j|) (the smaller distance around circle). However chord length depends on the absolute difference mod 24, but since polygon is regular, the length of chord between vertices separated by k steps (where 1 ≤ k ≤ 12) is the same as chord between vertices separated by 24-k steps (since chord length same). Indeed chord length is determined by the central angle θ = 2π * (difference mod 24)/24 = 2π * t/24 where t = |i-j| (mod 24) taken from 0 to 23; but chord length for t and 24-t is same because sin(θ/2) symmetry: chord length = 2R sin(π t/24) = 2R sin(π (24-t)/24) = 2R sin(π - π t/24) = 2R sin(π t/24) same.
+
+So we can consider step distance k where 1 ≤ k ≤ 12, where chords of step k and 24-k are same length, but chord length for step 12 is diameter? Actually for 24-gon, step 12 yields opposite vertices, chord is a diameter length = 2R. For step k from 1 to 11 yields chords of varying lengths.
+
+We need to select 12 segments, each of equal length L. So each segment corresponds to some step difference (distance) d (where 1 ≤ d ≤ 12). If we choose d=12, the chord is a diameter. If we choose any other d, chord length repeats also for complementary distance 24-d which yields same length, but the step count (the minimal step) would be min(d,24-d). However if we consider actual directed edges, we can connect vertex i to i+d (mod 24) where d is any integer from 1 to 23, and the chord length for d and 24-d same. So we could have segments with step d or 24-d (which is same length). But we might want to treat them as same length group; the length only depends on d modulo 24 and the equivalence d ~ 24-d.
+
+Thus the set of possible equal-length chords corresponds to a particular "distance" d where we consider the chord length L_d = 2R sin(π d/24). For d and 24-d produce same length. So the set of distances that yield a given length includes both d and 24-d for d not equal to 12 (i.e., when d≠12). For d=12, it's unique (since 24-12 = 12). For d from 1 to 11, each length corresponds to two distances: d and 24-d (which is >12). So there are 11 distinct lengths (for d=1..11) plus the diameter length for d=12. Actually we have 12 distinct lengths? Let's check: For n=24 even, there are n/2 = 12 distinct chord lengths (including the diameter). Indeed the distances from 1 to 12 produce distinct lengths (since sin(π k/24) strictly increasing for k=0..12). So we have 12 possible lengths: for k=1,...,12. So we need to pick a length L_k corresponding to step k (1 ≤ k ≤ 12). Then we need to count number of perfect matchings of the 24-cycle where each matched pair is separated by either step k or step 24-k? Wait, if we choose length L_k (k from 1 to 12), we can only use chords whose actual step difference (the smaller of forward/backward distances) is exactly k? Actually chord length L_k corresponds to any pair of vertices with step difference either k or 24-k. But if we restrict to using exactly step k as the forward difference (i.e., connecting i to i+k mod 24), then we get chords of length L_k. However we could also connect i to i-k (mod 24) which is same as step 24-k forward, but that yields same length L_k. So for length L_k (k<12), there are two possible directed step sizes that give that length: +k and -k (mod 24). For k=12, +12 and -12 are same (since 24-12=12), so only one step size (the diameter).
+
+Now, we need to count number of ways to draw 12 segments of equal length such that each vertex used exactly once. Essentially we need to count perfect matchings of the vertex set where all edges have same length (i.e., belong to same "distance" class). Since the polygon is symmetric, the number of such matchings may depend on k.
+
+Thus total number = sum_{k=1}^{12} (number of perfect matchings using only chords of length corresponding to step k). However careful: The "length" of segment is determined by absolute chord length; if we consider step k and step 24-k as same length, then a matching could mix edges of both step types? For example, for k=5, we could have some edges connecting i to i+5 (step 5 forward) and some connecting j to j-5 (which is step 19 forward, i.e., step 5 backward). Both are length L_5. So a matching of equal length could include edges of both orientations. As long as each edge has chord length L_k, we don't care whether it's +k or -k step. So we need to count the number of perfect matchings of the 24 vertices where each matched pair is at distance either k or 24-k (i.e., chord length corresponding to k). For k=12, only distance 12 (opposite vertices) allowed.
+
+Thus the count for each k is the number of ways to partition the 24-cycle vertices into 12 pairs such that each pair's cyclic distance (minimum steps) equals k (or 24-k). Equivalent to: we consider graph G_k whose vertices are the 24 polygon vertices, and we put an edge between two vertices if their circular distance is either k or 24-k (i.e., chord length L_k). Then we want number of perfect matchings in G_k.
+
+Now note G_k is a union of two cycles? Let's analyze.
+
+Label vertices 0,...,23 (mod 24). For a given k (1 ≤ k ≤ 11), edges exist between i and i+k (mod 24) and also between i and i-k (mod 24) (which is same as i and i+ (24-k)). So essentially each vertex i is connected to i+k and i-k (mod 24). So each vertex has degree 2 (since k≠0, k≠12? For k between 1 and 11, k and 24-k are distinct unless k=12? Actually for k in 1..11, k ≠ 24-k because 24-k ≠ k unless k=12. So each vertex has exactly two neighbors: i+k and i-k (mod 24). Thus G_k is a 2-regular graph on 24 vertices, which therefore decomposes into cycles. Since each vertex degree 2, the connected components are cycles. Let's find the structure.
+
+Essentially G_k is the graph formed by adding edges of step k and step -k (i.e., both directions). This is the Cayley graph of Z_24 with generating set {±k}. This graph consists of gcd(24, k) cycles? Actually the Cayley graph of Z_n with generating set S = {±k} (where k and n-k maybe same if 2k=n?) yields a union of cycles each of length n / gcd(n, 2k?) Not exactly. Let's think: The group is Z_n. The edges correspond to adding ±k. This is essentially the graph where you can move by steps of size k forward or backward. This graph is actually the same as the graph where you consider the subgroup generated by k? Actually the set of moves ±k generates the subgroup generated by k (since you can go forward k or backward k, which is same as adding/subtracting k). The subgroup generated by k is all multiples of d = gcd(n, k). Indeed the set {mk mod n | m ∈ Z} is the subgroup of size n / d where d = gcd(n,k). Since you can go both forward and backward, you can reach any element of that subgroup. So the connected components are cosets of that subgroup. The subgroup H = ⟨k⟩ = {0, k, 2k, ..., (n/d -1)k} mod n has size n/d. The number of cosets is d. Each coset forms a cycle? Let's check: Within a coset, moving by ±k stays within the coset, and since k generates the subgroup, the Cayley graph on that coset with generators ±k is actually a cycle? Actually if we consider the group H (which is cyclic of order n/d) and generating set {±k mod n}. But within H, adding k corresponds to moving to next element in the cyclic order of H (since H is generated by k, the elements are 0, k, 2k, ..., (n/d -1)k). Adding k moves you forward one step; subtracting k moves you backward one step. So the Cayley graph of H with generators {±k} is exactly a cycle on n/d vertices (each vertex connected to its two neighbors). So each coset yields a cycle of length n/d. And there are d cosets (since index of H is d). Thus G_k consists of d cycles each of length n/d, where n=24, d = gcd(24, k). So number of cycles = gcd(24, k), each cycle length = 24 / gcd(24, k).
+
+Check: For k and n coprime (gcd=1), G_k is a single cycle of length 24. For k such that gcd(24,k)=2, we get 2 cycles each of length 12. For gcd=3 => 3 cycles of length 8. For gcd=4 => 4 cycles of length 6. For gcd=6 => 6 cycles of length 4. For gcd=8 => 8 cycles of length 3? But gcd(24,8)=8 => cycles length 24/8=3, 8 cycles of length 3. For gcd=12 => 12 cycles of length 2? gcd(24,12)=12 => cycles length 2. For k=12, gcd(24,12)=12 gives cycles length 2. Indeed G_12: edges between i and i+12 (mod 24) and also i and i-12 (same). So each vertex only connected to its opposite vertex; degree 1? Wait check: For k=12, step +12 and -12 are same (since 24-12=12). So each vertex has only one neighbor: its opposite. Actually we said earlier each vertex degree 2 for k<12. For k=12, the generating set {±12} collapses to a single element because 12 = -12 mod 24. So degree is 1 (each vertex connected to exactly one other). So G_12 is a perfect matching itself: it consists of 12 disjoint edges (each connecting opposite vertices). Indeed that's a 1-regular graph, which is a perfect matching. So number of perfect matchings in G_12? Since G_12 itself is a perfect matching, there is exactly 1 way to select edges that are all of that length and cover all vertices: we must take all those edges. But wait, is there any alternative? Since each vertex only has one possible neighbor (its opposite), the only way to pair vertices with edges of length L_12 is to pair each with its opposite. So number of perfect matchings = 1.
+
+For k<12, G_k is 2-regular, union of cycles. We need number of perfect matchings in a union of cycles (each cycle even length? Let's check). For a cycle of length m, the number of perfect matchings (i.e., ways to select a set of edges covering all vertices exactly once, with edges from the cycle) is known: For an even cycle, there are 2 perfect matchings (alternating edges). For an odd cycle, there are 0 perfect matchings (since you can't cover odd number of vertices with disjoint edges). So for each cycle component, if its length is even, it contributes factor 2; if odd, factor 0 (making total 0). Since we need a perfect matching covering all vertices, each cycle must have even length. So we need each cycle length (which is 24 / gcd(24,k)) to be even. That is, 24 / gcd(24,k) must be even => (24 / g) % 2 == 0 => 24/g is even => g divides 24 and 24/g even => g <= 12? Actually 24/g even means g divides 24 and the quotient is even => g must be a divisor of 24 such that 24/g is even => g must be a divisor of 12? Let's check: If 24/g is even, then 24/g = 2 * t => g = 24/(2t) = 12/t => g must be a divisor of 12. Actually more directly: 24/g even <=> (24/g) mod 2 = 0 <=> 24/g is divisible by 2 => 24/g = 2 * integer => g = 24/(2*integer) = 12 / integer => So g must be a divisor of 12. Indeed g must divide 12. Since g = gcd(24,k). So condition: gcd(24,k) must divide 12. But gcd(24,k) always divides 24; we need it to divide 12 as well. That is equivalent to gcd(24,k) not having factor 2? Wait, 24's prime factorization: 24 = 2^3 * 3. 12 = 2^2 * 3. So dividing 12 means the exponent of 2 in gcd is at most 2 (i.e., gcd cannot have 2^3 factor). So gcd(24,k) cannot be divisible by 8? Actually 2^3=8. If gcd contains factor 8, then 24/gcd would have factor 24/8=3 which is odd, not even. So condition: gcd(24,k) must not be divisible by 8. Since 24's only powers of 2 up to 8, the only way gcd could have factor 8 is if gcd is 8 or 24? But gcd cannot be 24 unless k multiple of 24, but k between 1 and 23, so gcd max 12? Actually gcd(24,k) can be 24 only if k=0 mod 24, but k in 1..23 so not. So possible gcd values: divisors of 24: 1,2,3,4,6,8,12,24? Actually 24's divisors: 1,2,3,4,6,8,12,24. Since k<24, gcd can't be 24. So possible gcd: 1,2,3,4,6,8,12. Among these, those that divide 12 are: 1,2,3,4,6,12. 8 does not divide 12. So if gcd=8, then cycle length = 24/8=3, which is odd -> no perfect matching. So for k such that gcd(24,k)=8, we get zero matchings. Which k give gcd=8? Those k that are multiples of 8 but not multiples of 16? Actually gcd(24,k)=8 means k shares factor 8 with 24, but not higher (i.e., not divisible by 16? but 16 not dividing 24). So k such that k ≡ 0 mod 8, but k not divisible by 3? Wait 24=8*3. So gcd(24,k)=8 if k is divisible by 8 but not by 3 (since if also divisible by 3, gcd would be 24? Actually if k divisible by 8 and 3, then k divisible by lcm(8,3)=24, but k<24 so only k=0? So no. So k divisible by 8 but not by 3 yields gcd=8. Since 24's factors: 8*3. So if k multiple of 8, then gcd(24,k) at least 8. If also multiple of 3, then k multiple of lcm(8,3)=24 => k=0 or 24, not allowed. So indeed any k multiple of 8 (i.e., k=8,16) will have gcd(24,k)=8 because 8 divides 24, and 16 also? gcd(24,16)=8? 24=2^3*3, 16=2^4, gcd=2^3=8. Yes. So k=8 and k=16 give gcd=8. Also k=0? not allowed. So for k=8 and 16, we get zero matchings.
+
+Thus for k in {1,2,3,4,5,6,7,9,10,11,12? Actually we need to consider k up to 12. But we also consider k>12? Since length determined by min(k,24-k). However our classification by k from 1 to 12 covers all lengths. For k>12, the length is same as for 24-k (<12). So we don't need to double count. So we sum over k=1..12.
+
+Now for each k (1..12) we need to compute number of perfect matchings in G_k.
+
+For k=12: G_12 is perfect matching itself => number = 1.
+
+For k from 1 to 11: G_k is union of cycles each of length L = 24 / g, where g = gcd(24,k). Number of cycles = g. Each cycle length L must be even to have perfect matchings. If L is odd, total matchings = 0. If L even, each cycle (even length) has exactly 2 perfect matchings (choose alternating edges). Since cycles are disjoint, total number of perfect matchings = (2)^{#cycles} = 2^{g}. Because each cycle independently choose one of its two matchings.
+
+Thus for k where L even (i.e., 24/g even), number = 2^{g}. For k where L odd (i.e., 24/g odd), number = 0.
+
+Now compute for each k=1..11.
+
+We need g = gcd(24,k). Compute L = 24/g. Determine parity.
+
+Alternatively, condition L even <=> (24/g) % 2 == 0 <=> g divides 12 (as earlier). So if g divides 12, then L even; else if g does not divide 12 (i.e., g=8), then L odd => zero.
+
+Thus for k with gcd(24,k) in {1,2,3,4,6,12} => nonzero, count = 2^{g}. For k with gcd=8 => zero.
+
+Now we need to sum over k=1..12.
+
+But careful: For k=12, we already counted as 1. Does formula 2^{g} apply? For k=12, g=gcd(24,12)=12, L=24/12=2 (even). Number of cycles = g =12 cycles each of length 2. Each cycle of length 2 is just an edge; how many perfect matchings does a 2-cycle have? A 2-cycle is just two vertices connected by two parallel edges? Wait, in our graph G_k, for k=12, each vertex has degree 1 (only one neighbor). The graph is not a cycle of length 2? Actually a cycle of length 2 would be two vertices connected by two edges (forming a 2-cycle). But our graph G_12 has each vertex connected to its opposite by a single edge. So the component is just an edge, which is not a cycle (it's a path of length 1). In graph theory, a 2-regular graph would have each vertex degree 2; but here degree is 1, so it's not 2-regular. So our earlier analysis for k<12 assumed degree 2; for k=12 it's special. So we treat separately.
+
+Thus for k=1..11, we use formula 2^{g} if g divides 12, else 0.
+
+Now we need to compute sum_{k=1}^{11} (if gcd(24,k) divides 12 then 2^{gcd(24,k)} else 0) + 1 (for k=12).
+
+Let's compute gcd(24,k) for k=1..23, but we only need 1..11.
+
+List k and gcd:
+
+k=1: gcd(24,1)=1 -> divides 12 => count = 2^1 = 2
+k=2: gcd=2 -> 2^2 = 4
+k=3: gcd=3 -> 2^3 = 8
+k=4: gcd=4 -> 2^4 = 16
+k=5: gcd(24,5)=1 -> 2
+k=6: gcd=6 -> 2^6 = 64
+k=7: gcd=1 -> 2
+k=8: gcd=8 -> does not divide 12 => 0
+k=9: gcd(24,9)=3 -> 2^3=8
+k=10: gcd(24,10)=2 -> 2^2=4
+k=11: gcd=1 -> 2
+
+Now sum these: Let's add.
+
+k=1:2
+k=2:4 => total 6
+k=3:8 =>14
+k=4:16 =>30
+k=5:2 =>32
+k=6:64 =>96
+k=7:2 =>98
+k=8:0 =>98
+k=9:8 =>106
+k=10:4 =>110
+k=11:2 =>112
+
+Now add k=12: +1 =>113.
+
+Thus total number of ways = 113.
+
+But need to verify if any overcounting or undercounting due to symmetries? The problem likely expects answer 113. However we should double-check reasoning: Are we counting each matching exactly once? For each length L_k, we counted number of perfect matchings in G_k. But is it possible that a matching could be counted for two different k? No, because if all edges have same length, that length corresponds to a unique k (the minimal step distance). For k from 1 to 12, each length is distinct. So no double counting.
+
+Edge case: For k=0? Not relevant.
+
+Thus answer 113.
+
+But let's verify with small examples to ensure formula correct.
+
+Consider n=6 (hexagon) and we want to draw 3 segments of equal length covering all vertices. Compute by similar method: n=6 even. For k=1..3.
+
+k=1: gcd(6,1)=1 => cycles? g=1, L=6 => even? 6 even => cycles=1 of length 6 => number of perfect matchings in a 6-cycle = 2. Indeed you can match alternating edges.
+
+k=2: gcd(6,2)=2 => cycles: g=2, each length L=3 (odd) => zero.
+
+k=3: gcd(6,3)=3 => g=3, L=2 (even). Each cycle length 2? Actually for k=3 (opposite vertices in hexagon), edges are between i and i+3. Each vertex degree 1? Since 3 = -3 mod 6? Actually 6-3=3, so same. So each vertex has exactly one neighbor (opposite). So graph is perfect matching itself => number =1. Our formula for k< n/2? Here n/2=3, k=3 equals n/2, special case. So total =2+0+1=3. Let's manually check hexagon: vertices 0..5. Equal length segments: length corresponding to side (k=1) yields matchings: we need to pair vertices with edges of length 1 (adjacent). How many perfect matchings using only edges of the hexagon (the sides)? That's number of ways to partition vertices into 3 adjacent pairs covering all vertices without overlap. On a 6-cycle, perfect matchings using edges of the cycle: there are 3? Wait, we said number of perfect matchings in a 6-cycle is 2. Let's verify: hexagon vertices 0-1-2-3-4-5-0. Perfect matchings using only edges of the cycle: choose alternating edges. There are two: {0-1,2-3,4-5} and {1-2,3-4,5-0}. Indeed 2. So k=1 gives 2.
+
+k=2: length corresponding to distance 2 (i.e., vertices two apart). Edges: (0,2),(1,3),(2,4),(3,5),(4,0),(5,1). This graph: each vertex degree 2? Actually each vertex connects to i+2 and i-2. This yields two triangles? Let's see: vertices 0,2,4 form a triangle (0-2,2-4,4-0). Similarly 1,3,5 form triangle. Each triangle is odd cycle length 3, no perfect matching. So zero.
+
+k=3: opposite vertices: edges (0,3),(1,4),(2,5). That's a perfect matching itself, only one way. So total 3. So matches our computed 3. Good.
+
+Now test for n=8 (octagon) with 4 segments. Let's compute via formula to see if plausible.
+
+n=8. k=1..4.
+
+k=1: gcd(8,1)=1 => cycles:1 of length 8 (even) => 2 matchings.
+k=2: gcd(8,2)=2 => cycles:2 of length 4 (even) => each 4-cycle has 2 matchings => total 2^2=4.
+k=3: gcd(8,3)=1 => 2.
+k=4: gcd(8,4)=4 => special case? k=n/2=4 => edges opposite. Graph: each vertex connects to i+4 (only one neighbor) => perfect matching itself => 1.
+
+Total =2+4+2+1=9.
+
+Let's try to manually think: For octagon, number of ways to pick 4 equal-length segments covering all vertices? Might be 9. Seems plausible.
+
+Now for n=24, our sum gave 113.
+
+We should double-check that we haven't missed any k values where gcd divides 12 but yields zero due to some subtlety like cycles of length 2? For k where L=2 (i.e., 24/g =2 => g=12). That occurs when gcd(24,k)=12. Which k values between 1 and 11 have gcd=12? None, because 12 >11. So only k=12 gives g=12, L=2. For k=12 we handled separately.
+
+For g=6 => L=4 (even). Cycles of length 4: each 4-cycle has 2 perfect matchings. Indeed a 4-cycle (square) has two perfect matchings: opposite edges. So factor 2^6=64 for g=6.
+
+For g=4 => L=6 (even). 6-cycle has 2 perfect matchings. Factor 2^4=16.
+
+For g=3 => L=8 (even). 8-cycle has 2 perfect matchings. Factor 2^3=8.
+
+For g=2 => L=12 (even). 12-cycle has 2 perfect matchings. Factor 2^2=4.
+
+For g=1 => L=24 (even). 24-cycle has 2 perfect matchings. Factor 2^1=2.
+
+Thus our counts are correct.
+
+Now need to verify that for k where gcd=8 (k=8,16) we get zero. For k=8, g=8, L=3 (odd). Graph consists of 8 cycles of length 3 (triangles). Each triangle has no perfect matching, so overall zero. Indeed you cannot cover vertices of a triangle with disjoint edges covering all three vertices; you'd leave one unmatched. So zero.
+
+Similarly for k=16 (which is same length as k=8 because 24-16=8). So we should not double count k=16 because we only consider k up to 12. So fine.
+
+Thus answer 113.
+
+But wait: The problem asks: "Find the number of ways to draw 12 segments of equal lengths so that each vertex in S is an endpoint of exactly one of the 12 segments." It might consider that the segments are drawn (i.e., drawn as chords inside the polygon) and perhaps rotations/reflections of the same configuration are considered distinct? Usually in combinatorial problems about labeling vertices, the vertices are distinct (they are labeled by their positions). Since S is the set of vertices of a regular 24-gon, but they are not labeled; however, the vertices are distinct points. Usually we consider the vertices as unlabeled but distinguishable by their position; however, if we rotate the whole configuration, we get a different set of segments because the vertices are fixed positions. Since the polygon is fixed, its vertices are fixed in place; thus configurations that are rotations of each other are considered different because the vertices are distinct (though unlabeled, they are specific points). In combinatorics, when we say "set of vertices of a regular 24-gon", we usually treat the vertices as distinguishable by their location (like labeled 1..24 implicitly). So we count matchings on the vertex set. So our counting is correct.
+
+Now check if any matching could be counted twice due to using both step k and step 24-k for same length? For k<12, we considered graph G_k that includes both directions. That's correct because edges of length L_k correspond to either step k or step 24-k. So we included both. Good.
+
+One more nuance: For k=12, we considered only the diameter edges. But note that length L_12 also could be obtained by step 12 only; there is no alternative step because 24-12=12. So fine.
+
+Thus answer = 113.
+
+But let's verify sum again: 2+4+8+16+2+64+2+0+8+4+2 = let's recompute precisely:
+
+k=1:2
+k=2:4 =>6
+k=3:8 =>14
+k=4:16 =>30
+k=5:2 =>32
+k=6:64 =>96
+k=7:2 =>98
+k=8:0 =>98
+k=9:8 =>106
+k=10:4 =>110
+k=11:2 =>112
+k=12:+1 =>113.
+
+Yes.
+
+Now we should also consider if any other lengths correspond to k>12 but not covered? Since we considered k=1..12 inclusive, that covers all distinct chord lengths. For k>12, length same as 24-k (<12). So we have covered all.
+
+Thus answer is 113.
+
+But let's do a sanity check using Burnside or something? Could there be any overcount due to symmetric matchings being same under rotation? No, as argued.
+
+Let's test small n to see pattern: For n=2m (even), number of ways to draw m equal-length segments covering all vertices equals sum_{d|n? Actually formula? For n=2m, the number is: 1 (for d=m) + sum_{k=1}^{m-1, gcd(n,k) divides m? Actually condition: gcd(n,k) divides m? Since n=2m, condition for nonzero is that n/gcd(n,k) even <=> (2m)/g even => m/g integer? Let's derive: n/g even <=> (2m)/g even <=> m/g integer? Actually (2m)/g even means (2m)/g = 2 * t => m/g = t integer. So condition: g divides m. So for k from 1 to m-1, if gcd(n,k) divides m, then contribution = 2^{gcd(n,k)}. Plus 1 for k=m. So total = 1 + sum_{k=1}^{m-1, gcd(2m,k) | m} 2^{gcd(2m,k)}.
+
+For m=12 (n=24), we computed.
+
+We can test for m=2 (n=4). Then k=1 only (since m-1=1). gcd(4,1)=1 divides 2? yes => contribution 2^1=2. plus 1 for k=2 => total 3. Let's manually check square: vertices 0,1,2,3. Need 2 equal-length segments covering all vertices. Lengths: side (k=1) -> matchings using sides: perfect matchings of 4-cycle: there are 2 (alternating). Diagonal (k=2) -> opposite vertices: only one matching (0-2,1-3). So total 3. Good.
+
+m=3 (n=6) we did: total 3. Check formula: sum k=1..2: k=1 gcd(6,1)=1 divides 3? yes =>2; k=2 gcd(6,2)=2 divides 3? 2 does not divide 3 =>0. plus 1 for k=3 => total 3. Good.
+
+m=4 (n=8): k=1..3: k=1 gcd=1 divides4? yes =>2; k=2 gcd=2 divides4? yes =>2^2=4; k=3 gcd=1 =>2; sum=2+4+2=8; plus1 for k=4 =>9. matches earlier.
+
+m=5 (n=10): Let's compute to see if pattern yields integer. k=1..4: gcd(10,1)=1 divides5? yes =>2; gcd(10,2)=2 divides5? no =>0; gcd(10,3)=1 =>2; gcd(10,4)=2 =>0; sum=2+0+2+0=4; plus1 for k=5 =>5. So predicted total 5. Let's test manually? Might be correct.
+
+m=6 (n=12): k=1..5: compute gcd(12,k) and check if divides6. k=1 gcd=1 divides6 =>2; k=2 gcd=2 divides6 =>2^2=4; k=3 gcd=3 divides6 =>2^3=8; k=4 gcd=4 divides6? 4 does not divide6 =>0; k=5 gcd=1 =>2; sum=2+4+8+0+2=16; plus1 for k=6 =>17. So predicted 17 for dodecagon. Let's quickly verify maybe known? Could be.
+
+m=7 (n=14): k=1..6: need gcd(14,k) divides7? Since 7 prime. gcd values: 1,2,? Actually compute: k=1 gcd=1 divides7 =>2; k=2 gcd=2 does not divide7 =>0; k=3 gcd=1 =>2; k=4 gcd=2 =>0; k=5 gcd=1 =>2; k=6 gcd=2 =>0; sum=2+0+2+0+2+0=6; plus1 for k=7 =>7. So total 7.
+
+m=8 (n=16): k=1..7: need gcd(16,k) divides8? Since 8=2^3. gcd possibilities:1,2,4,8? Actually gcd can be 1,2,4,8,16? but k<16 so max 8? Let's compute: For k odd => gcd=1 divides8 =>2; k=2,6,10,14 => gcd=2 divides8 =>2^2=4; k=4,12 => gcd=4 divides8 =>2^4=16; k=8 => gcd=8 divides8 =>2^8=256; but k=8 is in 1..7? Actually k=8 is equal to m? Wait m=8, so k=8 is the special case (k=m) handled separately. So for k=1..7, we have k=8 excluded. So contributions: For k odd (1,3,5,7,9,11,13,15) but up to 7: 1,3,5,7 => four odds => each 2 => total 8. For k=2,6,10,14 but up to 7: only 2,6 => two => each 4 => total 8. For k=4,12 but up to 7: only 4 => one => 16. So sum =8+8+16=32. Plus 1 for k=8 => total 33. So predicted 33 for 16-gon.
+
+We can test small n via brute force mental? Not needed.
+
+Thus pattern seems plausible.
+
+Now for m=12 we got 113. Let's verify sum formula: 1 + sum_{k=1}^{11, gcd(24,k) |12} 2^{gcd(24,k)}.
+
+We computed contributions for each k with gcd dividing 12: we had values: k=1,2,3,4,5,6,7,9,10,11. Actually we missed k=?? Let's list all k=1..11 and mark which have gcd dividing 12:
+
+k=1 gcd=1 -> yes
+2 ->2 -> yes
+3 ->3 -> yes
+4 ->4 -> yes
+5 ->1 -> yes
+6 ->6 -> yes
+7 ->1 -> yes
+8 ->8 -> no
+9 ->3 -> yes
+10->2 -> yes
+11->1 -> yes
+
+Thus 10 k's contribute (all except k=8). So sum contributions = for each, 2^{g}. Let's compute sum of 2^{g} for those k:
+
+We can group by g value.
+
+g=1: occurs for k where gcd=1 and k not multiple of 2 or 3? Actually numbers 1..11 coprime to 24: those are numbers not divisible by 2 or 3: 1,5,7,11. That's 4 numbers. Contribution each 2^1=2 => total 8.
+
+g=2: numbers where gcd=2: k even but not divisible by 4 or 3? Actually gcd(24,k)=2 means k divisible by 2 but not by 4 or 3? Let's list: k=2,10? Also k=?? 2,10, also maybe 14? but up to 11: 2,10. Also k=?? 2*? where ? odd and not multiple of 3? 2*1=2 (1 not multiple of 3), 2*5=10 (5 not multiple of 3), 2*7=14 >11, 2*11=22 >11. Also k=?? 2*? where ? maybe also k=?? 2*? =? Actually also k=?? 2*? where ? is odd and not divisible by 3. So up to 11: 2,10. Also k=?? 2*? where ?= ? maybe also k=?? 2*? =? Also k=?? 2*? =? Actually also k=?? 2*? =? Let's just brute: k=2 (gcd2), k=4 (gcd4), k=6 (gcd6), k=8 (gcd8), k=10 (gcd2), k=12 (gcd12). So for k=2 and 10, gcd=2. So two numbers. Contribution each 2^2=4 => total 8.
+
+g=3: numbers where gcd=3: k multiples of 3 but not of 2? Actually gcd(24,k)=3 means k divisible by 3 but not by 2. So k=3,9. Also k=15? >11. So two numbers. Contribution each 2^3=8 => total 16.
+
+g=4: numbers where gcd=4: k divisible by 4 but not by 3 or higher powers of 2? Actually gcd=4 means k divisible by 4 but not by 8 or 3. So k=4? Also k=?? 4*? where ? odd and not multiple of 3. Up to 11: 4, also 4*?=4*5=20 >11, 4*?=4*? Actually 4*? where ?=1,5,... 4*1=4, 4*5=20 >11. Also k=?? 12? gcd(24,12)=12. So only k=4 yields gcd=4? Also k=?? maybe k=?? 4*?=4*? Actually also k=?? 4*?=4*? Let's check k=?? 4*?=4*? =? 4*?=4,8,12,16,... 8 gives gcd8,12 gives gcd12. So only k=4. So one number. Contribution 2^4=16 => total 16.
+
+g=6: numbers where gcd=6: k divisible by 6 but not by higher powers? gcd=6 means k divisible by 6 but not by 12? Actually if k divisible by 6 and also by 4? 24's prime factors: 2^3*3. gcd=2^a *3^b where a<=3,b<=1. For gcd=6=2*3, we need a=1,b=1. So k must have exactly one factor of 2 and exactly one factor of 3, i.e., divisible by 6 but not by 4 (i.e., not divisible by 2^2) and not by any extra factor of 3 beyond one? Actually if divisible by 9? not possible as 9 not dividing 24. So condition: k ≡ 6 mod 12? Let's list: multiples of 6 up to 11: 6 only. Also maybe k=?? 6*? where ? odd and not multiple of 2? Actually 6*1=6, 6*?=6*?=6*? If ?=3 =>18 >11. So only k=6. So one number. Contribution 2^6=64 => total 64.
+
+g=12: not in 1..11.
+
+Thus sum contributions: g=1:8, g=2:8, g=3:16, g=4:16, g=6:64 => total =8+8=16, +16=32, +16=48, +64=112. plus 1 =113. Good.
+
+Thus answer 113.
+
+We should also consider if any matching could be counted for two different k due to symmetry? For instance, a matching consisting of all diameters (k=12) also could be considered as having length L_12 only. No other length yields same set of edges because diameters are unique length. So fine.
+
+Thus final answer: \boxed{113}.
+
+But wait, we need to ensure that we haven't missed the possibility that the segments could be drawn as chords that are not necessarily straight lines inside polygon? Usually "draw segments" means straight line segments connecting vertices. So yes.
+
+Now, just to be thorough, consider if there is any possibility of using length corresponding to k=0? That would be degenerate segment (vertex to itself) not allowed.
+
+Thus answer stands.
+
+Now, let's consider if the problem expects answer modulo something? It says answer is integer between 0 and 999 inclusive, so 113 fits.
+
+Thus final.
+
+But we should double-check if any matching could be formed using chords of length L_k where k>12 but we considered only up to 12. Since length L_k for k>12 equals L_{24-k}. So it's already covered by considering k' = 24-k which is <12. So we counted each length exactly once.
+
+Now, verify that for k=12 we counted 1. Could there be other matchings using diameters besides the obvious perfect matching of opposite pairs? Since each vertex has exactly one opposite vertex, the only way to pair them with diameters is to pair each vertex with its opposite. So indeed only one.
+
+Now, check if there is any possibility of using length L_k where k=0? No.
+
+Thus answer 113.
+
+Now produce final answer with reasoning.
+
+We'll write step-by-step explanation: label vertices 0-23, define step distance, etc.
+
+Let's craft final response.
+
+===== RESPONSE =====
+
+
+We label the vertices of the regular $24$-gon by $0,1,\dots,23$ (mod $24$).  
+The length of a chord depends only on the step difference $d$ (the smaller of $|i-j|$ and $24-|i-j|$).  
+For $k=1,2,\dots,12$ the chord length corresponding to step $k$ (or $24-k$) is distinct; we denote this length by $L_k$.
+
+We need to count the number of ways to partition the $24$ vertices into $12$ pairs such that every pair has the same length $L_k$.
+
+---
+
+### 1. Graph for a fixed length
+
+For a given $k\;(1\le k\le 11)$, two vertices are joined by an edge of length $L_k$ iff their step difference is $k$ or $24-k$.  
+Hence each vertex $i$ is adjacent to $i+k$ and $i-k$ (mod $24$).  
+Thus the graph $G_k$ is $2$-regular; it consists of cycles.
+
+Let $g=\gcd(24,k)$.  
+The subgroup generated by $k$ in $\mathbb Z_{24}$ has size $24/g$, and its cosets give the connected components of $G_k$.  
+Therefore $G_k$ is a disjoint union of $g$ cycles, each of length $\frac{24}{g}$.
+
+A cycle of even length has exactly $2$ perfect matchings (choose alternating edges); a cycle of odd length has none.  
+Hence $G_k$ admits a perfect matching iff $\frac{24}{g}$ is even, i.e. iff $g$ divides $12$ (since $24=2\cdot12$).  
+When this happens, the number of perfect matchings in $G_k$ is $2^{g}$ (each of the $g$ cycles contributes a factor $2$).
+
+For $k=12$ the step $12$ is its own inverse ($24-12=12$), so each vertex is adjacent only to its opposite.  
+$G_{12}$ itself is a perfect matching, giving exactly $1$ way.
+
+---
+
+### 2. Summation over all possible lengths
+
+We sum over $k=1,\dots,12$.
+
+* $k=12$: contributes $1$.
+* For $k=1,\dots,11$: compute $g=\gcd(24,k)$; if $g\mid 12$ add $2^{g}$, otherwise add $0$.
+
+Compute the contributions:
+
+| $k$ | $\gcd(24,k)$ | divides $12$? | $2^{\gcd}$ |
+|----|--------------|---------------|-----------|
+| 1  | 1            | yes           | 2 |
+| 2  | 2            | yes           | 4 |
+| 3  | 3            | yes           | 8 |
+| 4  | 4            | yes           | 16 |
+| 5  | 1            | yes           | 2 |
+| 6  | 6            | yes           | 64 |
+| 7  | 1            | yes           | 2 |
+| 8  | 8            | **no**        | 0 |
+| 9  | 3            | yes           | 8 |
+|10  | 2            | yes           | 4 |
+|11  | 1            | yes           | 2 |
+
+Adding the nonzero entries:  
+$2+4+8+16+2+64+2+0+8+4+2 = 112$.
+
+Finally add the case $k=12$: $112+1 = 113$.
+
+---
+
+### 3. Conclusion
+
+The total number of ways to draw $12$ equal‑length segments with each vertex used exactly once is  
+
+\[
+\boxed{113}.
+\]

@@ -1,0 +1,381 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225048-sdhPdkKa4Qews2p2jHRH
+run: 3
+problem: 5
+started: 2026-12-26 01:57:27+07:00
+finished: 2026-12-26 01:58:46+07:00
+tokens in: 126
+tokens out: 7428
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 279
+expected: 279
+correct: yes
+
+===== REASONING =====
+We need to count permutations of digits 1-8 such that the 8-digit number is divisible by 22. Divisibility by 22 means divisible by 2 and 11.
+
+Divisible by 2: last digit even: must be 2,4,6,8.
+
+Divisible by 11: alternating sum of digits (from left to right) difference between sum of digits in odd positions and sum of digits in even positions is multiple of 11 (including 0). For an 8-digit number positions 1..8, we require (d1 + d3 + d5 + d7) - (d2 + d4 + d6 + d8) ≡ 0 mod 11. Since total sum of digits 1..8 = 36. Let S_odd = sum of odd positions, S_even = sum of even positions. Condition: S_odd - S_even ≡ 0 mod 11. Also S_odd + S_even = 36. Solve: S_odd = (36 + D)/2, S_even = (36 - D)/2, where D = S_odd - S_even. D must be multiple of 11 and also both S_odd and S_even must be integers (36 ± D even). Since 36 is even, D must be even to keep integers? Actually (36 ± D)/2 integer => D must have same parity as 36 => D even. Since D is multiple of 11, need even multiple of 11 => D = 0, ±22, ±44,... But maximum possible difference? The maximum S_odd occurs when odd positions have largest four digits (5,6,7,8 sum=26) and even positions smallest (1,2,3,4 sum=10) gives D=16. Minimum D when odd positions smallest and even largest: S_odd=10, S_even=26 => D=-16. So D can only be between -16 and 16. Only possible multiple of 11 in that range: 0, ±11? But 11 is odd? Wait D must be even as argued? Let's test: If D=11 (odd), then S_odd = (36+11)/2=47/2=23.5 not integer => impossible. So D must be even => possible D=0 only (since ±22 outside range). Thus D must be 0. So condition: S_odd = S_even = 18.
+
+Thus the number must have sum of digits in odd positions = sum of digits in even positions = 18.
+
+Now also last digit (position 8) is even (2,4,6,8). So we need to count permutations of 1..8 into positions 1-8 such that:
+- sum of odd positions (1,3,5,7) = 18
+- sum of even positions (2,4,6,8) = 18
+- position 8 is even digit.
+
+We can approach by selecting which four digits go to odd positions (positions 1,3,5,7) such that their sum = 18; the remaining four digits go to even positions (positions 2,4,6,8) automatically sum = 18 (since total sum 36). Then assign these four digits to the odd positions (4! permutations) and to the even positions (4! permutations), but we must also enforce that position 8 (which is an even position) gets an even digit. So we need to count assignments where among the four even-position digits, the one placed at position 8 is even.
+
+Thus steps:
+1. Count subsets of size 4 from {1,...,8} with sum 18. For each such subset assigned to odd positions (order matters later), the complement goes to even positions.
+2. For each such subset, number of ways to arrange the 4 odd-position digits in positions 1,3,5,7: 4! = 24.
+3. Number of ways to arrange the 4 even-position digits in positions 2,4,6,8: 4! = 24, but we need to restrict that position 8 gets an even digit.
+
+So total N = (number of valid subsets) * 24 * (number of arrangements of even-position digits with position 8 even). Let's compute.
+
+First, find all 4-element subsets of {1..8} summing to 18.
+
+We can brute compute mentally.
+
+List numbers 1-8.
+
+We need sum 18.
+
+Total sum of all eight is 36, so complement also sum 18. So subsets and their complements both sum 18; note that if a subset sums to 18, its complement also sums to 18. So subsets come in complementary pairs; but we consider each subset as choice for odd positions; the complement automatically for even positions.
+
+Number of such subsets? Let's find.
+
+We can approach by generating combinations.
+
+Let's list all 4-combinations sum to 18.
+
+We can do systematic.
+
+Start with smallest element 1.
+
+If we include 1, need three other numbers sum to 17 (since 18-1=17) from {2..8}.
+
+Find triples from 2-8 sum 17.
+
+List triples:
+
+2+?+? = 17 => remaining two sum 15. Pairs from 3-8 sum 15: (7,8) sum15, (6,9) no 9, (5,10) no. So (2,7,8) works.
+
+3+?+? = 17 => remaining sum 14. Pairs sum14 from {2,4,5,6,7,8} excluding 3? Actually we already used 3? Wait we are picking triple that includes 3? Actually we started with 1, then we need three numbers a<b<c from 2..8 sum to 17. Let's just enumerate combos.
+
+Better to generate all 4-combinations.
+
+I'll do systematic:
+
+We can use known fact: number of 4-subsets of 1..8 sum to 18 is equal to number of solutions to x1+x2+x3+x4=18 with 1≤xi≤8 distinct. But easier to enumerate.
+
+Let's list combinations in increasing order.
+
+Start with 1,2,?,?.
+
+If we have 1,2 then need two numbers sum to 15 (since 18-1-2=15) from {3..8} distinct >2.
+
+Pairs sum15: (7,8) only. So {1,2,7,8} sum 1+2+7+8=18.
+
+Next 1,3,?,? need sum 14 from {4..8} distinct >3.
+
+Pairs sum14: (6,8) sum14, (5,9) no, (4,10) no. Also (7,7) not allowed distinct. So {1,3,6,8}. Also (5,9) no. (4,10) no. So only {1,3,6,8}. Check sum:1+3+6+8=18.
+
+Next 1,4,?,? need sum13 from {5..8}.
+
+Pairs sum13: (5,8) sum13, (6,7) sum13. So two: {1,4,5,8} and {1,4,6,7}.
+
+Next 1,5,?,? need sum12 from {6..8} (since >5). Pairs sum12: (4,8) but 4<5 not allowed because we need numbers >5? Actually we are picking increasing, after 1,5 we need two numbers greater than 5 distinct from {6,7,8}. Pairs sum12: (6,6) not allowed distinct, (5,7) 5 not allowed because we already used 5? Actually we need two numbers distinct and >5. Options: (6,6) invalid, (7,5) no, (8,4) no. So none? Wait check: 6+?=12 => ?=6 not allowed distinct. 7+?=12 => ?=5 not allowed (<=5). 8+?=12 => ?=4 not allowed. So none.
+
+Thus with 1,5 no further.
+
+1,6,?,? need sum11 from {7,8} only two numbers left: 7+8=15 >11 so none.
+
+1,7,?,? need sum10 from {8} only one number needed? Actually we need two numbers after 1,7 but only 8 left, can't.
+
+Thus done with starting 1.
+
+Now start with 2 as smallest.
+
+2,3,?,? need sum13 from {4..8} distinct >3.
+
+Pairs sum13: (5,8), (6,7). Also (4,9) no. So {2,3,5,8} and {2,3,6,7}.
+
+2,4,?,? need sum12 from {5..8}.
+
+Pairs sum12: (5,7) sum12, (4,8) but 4 already used? Actually we need two numbers >4 distinct from {5,6,7,8}. Pairs: (5,7) sum12, (6,6) not allowed, (4,8) invalid because 4 not >4. Also (3,9) no. So only {2,4,5,7}. Also check (6,6) no. So one.
+
+2,5,?,? need sum11 from {6..8}.
+
+Pairs sum11: (3,8) no 3<5, (4,7) no, (5,6) sum11 but 5 already used? Actually we need two numbers >5 distinct from {6,7,8}. Pairs: (6,5) no, (7,4) no, (8,3) no. So none? Wait 6+?=11 => ?=5 not allowed (already used or not >5). 7+?=11 => ?=4 not >5. 8+?=11 => ?=3 not >5. So none.
+
+2,6,?,? need sum10 from {7,8}. 7+8=15 >10, none.
+
+2,7,?,? need sum9 from {8} only one number left can't.
+
+Thus done with 2.
+
+Now start with 3 as smallest.
+
+3,4,?,? need sum11 from {5..8}.
+
+Pairs sum11: (5,6) sum11, (4,7) but 4 already used? Actually we need two numbers >4 distinct from {5,6,7,8}. Pairs: (5,6) works, (5,? ) 5+?=11 => ?=6 works (we already have), (7,4) no, (8,3) no. Also ( ? ) maybe ( ? ) So {3,4,5,6}.
+
+Also check (??) ( ? ) maybe (??) Actually also (??) (??) Could there be (??) (3,4,? ) we need sum 11 from two numbers >4: possibilities: (5,6) only. So one.
+
+3,5,?,? need sum10 from {6..8}.
+
+Pairs sum10: (2,8) no, (3,7) no 3<5, (4,6) sum10 but 4<5 not allowed because we need numbers >5? Actually after 3,5 we need two numbers greater than 5 distinct from {6,7,8}. Pairs: (6,4) no, (7,3) no, (8,2) no. Also (6,? ) 6+?=10 => ?=4 not >5. (7,? ) => ?=3 not >5. (8,? ) => ?=2 not >5. So none.
+
+3,6,?,? need sum9 from {7,8}. 7+8=15 >9 none.
+
+3,7,?,? need sum8 from {8} only one number left can't.
+
+Thus done with 3.
+
+Now start with 4 as smallest.
+
+4,5,?,? need sum9 from {6..8}.
+
+Pairs sum9: (1,8) no, (2,7) no, (3,6) sum9 but 3<4 not allowed? Actually we need two numbers >5 distinct from {6,7,8}. Pairs: (6,3) no, (7,2) no, (8,1) no. Also (6,? ) 6+?=9 => ?=3 not >5. (7,? ) => ?=2 not >5. (8,? ) => ?=1 not >5. So none.
+
+4,6,?,? need sum8 from {7,8}. 7+8=15 >8 none.
+
+4,7,?,? need sum7 from {8} only one number left can't.
+
+Thus done.
+
+Thus total subsets we found:
+
+From starting with 1:
+{1,2,7,8}
+{1,3,6,8}
+{1,4,5,8}
+{1,4,6,7}
+
+From starting with 2:
+{2,3,5,8}
+{2,3,6,7}
+{2,4,5,7}
+
+From starting with 3:
+{3,4,5,6}
+
+Let's verify if any missing: maybe {1,5,6,6}? no duplicates. {2,5,5,6} no.
+
+Let's check sums:
+
+{1,2,7,8}=18
+{1,3,6+8}=1+3+6+8=18
+{1,4,5,8}=1+4+5+8=18
+{1,4,6,7}=1+4+6+7=18
+{2,3,5,8}=2+3+5+8=18
+{2,3,6,7}=2+3+6+7=18
+{2,4,5,7}=2+4+5+7=18
+{3,4,5,6}=3+4+5+6=18
+
+That's 8 subsets.
+
+Check if any other like {1,5,? ,?} we saw none. {2,5,? ,?} none. {3,5,? ,?} none. {4,5,? ,?} none. {1,2,? ,?} we already did (1,2,7,8). {1,2,? ,?} other possibilities? After 1,2 need sum15 from >2: pairs sum15: (6,9) no, (5,10) no, (4,11) no, (3,12) no, (7,8) only. So done.
+
+{1,3,? ,?} sum14 from >3: pairs sum14: (5,9) no, (6,8) yes, (7,7) no, (4,10) no. So only (6,8). Good.
+
+{1,4,? ,?} sum13 from >4: pairs sum13: (5,8) yes, (6,7) yes, (4,9) no. So two.
+
+{1,5,? ,?} sum12 from >5: pairs sum12: (6,6) no, (7,5) no, (8,4) no. So none.
+
+{1,6,? ,?} sum11 from >6: only (7,8) sum15 >11 none.
+
+{2,3,? ,?} sum13 from >3: pairs sum13: (4,9) no, (5,8) yes, (6,7) yes. So two.
+
+{2,4,? ,?} sum12 from >4: pairs sum12: (5,7) yes, (6,6) no, (4,8) no. So one.
+
+{2,5,? ,?} sum11 from >5: pairs sum11: (6,5) no, (7,4) no, (8,3) no. So none.
+
+{2,6,? ,?} sum10 from >6: (7,3) no, (8,2) no. So none.
+
+{3,4,? ,?} sum11 from >4: pairs sum11: (5,6) yes, (4,7) no, (3,8) no. So one.
+
+{3,5,? ,?} sum10 from >5: pairs sum10: (6,4) no, (7,3) no, (8,2) no. So none.
+
+{3,6,? ,?} sum9 from >6: (7,2) no, (8,1) no. So none.
+
+{4,5,? ,?} sum9 from >5: (6,3) no, (7,2) no, (8,1) no. So none.
+
+{4,6,? ,?} sum8 from >6: (7,1) no, (8,0) no. So none.
+
+{4,7,? ,?} sum7 from >7: (8,-1) no.
+
+{5,6,? ,?} sum? Actually starting with 5 as smallest would need sum 13 from three numbers >5? But we only need 4 numbers total, so if smallest is 5, we need three other numbers >5 sum to 13 (since 18-5=13) from {6,7,8}. The only triple from {6,7,8} sum to 13 is 6+?+? =13 => need two numbers sum 7 from {7,8} impossible. So none.
+
+Thus indeed 8 subsets.
+
+Now note that each subset and its complement both appear in the list? Let's check complements:
+
+Complement of {1,2,7,8} is {3,4,5,6} which is in list.
+
+Complement of {1,3,6,8} is {2,4,5,7} which is in list.
+
+Complement of {1,4,5,8} is {2,3,6,7} which is in list.
+
+Complement of {1,4,6,7} is {2,3,5,8} which is in list.
+
+Thus the 8 subsets form 4 complementary pairs. So picking a subset for odd positions, the complement automatically for even positions. Since each pair yields two choices (subset vs its complement) but they produce distinct assignments? Actually if we choose subset A for odd positions, then even positions get complement B. If we instead choose subset B for odd positions, then odd positions get B and even positions get A. These are different overall permutations because the sets of digits in odd vs even positions are swapped. So we should count all 8 subsets as valid choices for odd positions. However, note that swapping odd and even sets yields a different number generally, unless the arrangement within positions yields same number? But they are distinct because the digit in position 1 (odd) changes. So we count all 8.
+
+Thus number of ways to choose which digits go to odd positions = 8.
+
+Now for each such choice, we arrange the 4 odd-position digits in the 4 odd spots: 4! = 24 ways.
+
+Arrange the 4 even-position digits in the 4 even spots: 4! = 24 ways, but with restriction that position 8 (an even spot) gets an even digit.
+
+Thus we need to count, for a given set E of 4 digits (the even-position digits), how many permutations of these 4 digits across positions 2,4,6,8 have an even digit in position 8.
+
+Let E be the set of 4 digits assigned to even positions. Note that E is the complement of the odd set O. Since total digits 1-8, E will also be a 4-element subset summing to 18. So E is also one of the 8 subsets.
+
+Thus for each choice of O (and thus E), we need to count permutations of E where position 8 gets an even digit.
+
+Let’s denote the number of even digits in E. Since digits 1-8, even digits are {2,4,6,8} (4 evens). Odd digits are {1,3,5,7} (4 odds). Since O and E each have 4 digits summing to 18, we can analyze parity composition.
+
+We need to know, for each possible E (which is a 4-subset summing to 18), how many even digits it contains. Then the number of permutations of E with an even digit in position 8 = (number of even digits in E) * (number of ways to arrange remaining 3 digits in the other 3 even positions) = (#even in E) * 3! = (#even in E) * 6.
+
+Because we choose which even digit goes to position 8 (#even choices), then permute the remaining 3 digits across positions 2,4,6 (3! ways).
+
+Thus for each O (or E) we need #even in E.
+
+Alternatively, we could compute total N = sum over all 8 choices of O of [24 * (#even in E) * 6] = 24*6 * sum_{O} (#even in E) = 144 * sum_{O} (#even in E). Since 24*6=144.
+
+But note that as O runs over all 8 subsets, E runs over the complements, which are also the same set of 8 subsets (just each appears twice? Actually each subset appears as O for some choice and as E for the complementary choice. Since we are summing over O all 8 subsets, the corresponding E runs over the same 8 subsets (each exactly once? Let's check: If we list O as each of the 8 subsets, then E = complement(O). Since complement mapping is a bijection on the set of 8 subsets (pairing them), as O runs over all 8, E also runs over all 8, but each subset appears exactly once as E? Actually complement is an involution without fixed points (since no subset is self-complementary because complement would have same size 4, sum also 18, but is there a subset equal to its complement? That would require the subset = complement, implying the subset = whole set? Not possible for size 4 vs 8. So complement pairs the 8 subsets into 4 pairs. As O runs over all 8, each pair contributes both members as O, and then E will be the other member. So over the 8 O choices, each subset appears exactly 4 times as E? Let's compute: For each pair {A,B} (complements). When O = A, E = B. When O = B, E = A. So each of A and B appears once as O and once as E across the two O's. Over all 8 O's (4 pairs *2 each), each subset appears exactly twice as O? Actually each subset appears exactly once as O? Wait there are 8 subsets total. If we take O as each subset exactly once (i.e., we consider all 8 subsets as possible O), then each subset appears exactly once as O. Then E = complement(O) will be the other subset in its pair. So each subset will appear as E exactly once as well? Let's see: For subset A, when O = A, E = B. When O = B, E = A. So A appears as E when O = B. Since B is also in the list of O's, A appears as E exactly once. Similarly each subset appears as E exactly once. So indeed as O runs over all 8 subsets, E also runs over all 8 subsets exactly once (just a permutation). So sum_{O} (#even in E) = sum_{E over all 8 subsets} (#even in E). So we just need to compute total number of even digits across all 8 subsets (each subset counted once). Then multiply by 144.
+
+Thus N = 144 * (total number of even digits in all 8 subsets).
+
+Now compute total even digits across the 8 subsets we listed.
+
+List subsets and count evens:
+
+1) {1,2,7,8}: evens: 2,8 => 2 evens.
+2) {1,3,6,8}: evens: 6,8 => 2.
+3) {1,4,5,8}: evens: 4,8 => 2.
+4) {1,4,6,7}: evens: 4,6 => 2.
+5) {2,3,5,8}: evens: 2,8 => 2.
+6) {2,3,6,7}: evens: 2,6 => 2.
+7) {2,4,5,7}: evens: 2,4 => 2.
+8) {3,4,5,6}: evens: 4,6 => 2.
+
+All subsets have exactly 2 evens! Interesting. Let's verify: each 4-subset summing to 18 contains exactly two even numbers. Indeed because sum of four numbers is 18 (even). Parity: sum of four numbers even => number of odd numbers among them is even (0,2,4). But we have only 4 odd digits total (1,3,5,7). Could we have 0 odds? That would be all evens: {2,4,6,8} sum =20 not 18. 4 odds sum =1+3+5+7=16 not 18. So must be 2 odds and 2 evens. So each subset has exactly 2 evens and 2 odds. Good.
+
+Thus each E (even-position set) has exactly 2 even digits. So #even in E = 2 for each of the 8 subsets.
+
+Therefore sum_{O} (#even in E) = 8 * 2 = 16.
+
+Thus N = 144 * 16 = 2304.
+
+Check: 144*10=1440, plus 144*6=864, total 2304.
+
+Thus N = 2304.
+
+Now we need difference between N and 2025: N - 2025 = 2304 - 2025 = 279.
+
+Thus answer is 279.
+
+We need to put within \boxed{}. So \boxed{279}.
+
+But double-check reasoning: Did we correctly account for the restriction that position 8 must be even? Yes, we enforced that via counting permutations of E with an even digit at position 8.
+
+We assumed that any arrangement of odd positions digits (4! ways) is fine, no further restrictions. Divisible by 2 only depends on last digit being even, which we enforced. Divisible by 11 condition we encoded as equal sums of odd/even positions (S_odd=S_even=18). Did we need to consider also the alternating sum condition for divisibility by 11? For an 8-digit number, the test is (sum of digits in odd positions) - (sum of digits in even positions) divisible by 11. We concluded that only possible is 0 because range -16..16 and must be even multiple of 11. But we should double-check if D could be ±11? As argued, D must be even because S_odd and S_even are integers and S_odd+S_even=36 (even). If D is odd, then S_odd = (36+D)/2 would be non-integer because 36+odd = odd, divided by 2 not integer. So D must be even. So D=0 only. Good.
+
+Thus condition reduces to S_odd=S_even=18.
+
+Now check if any additional constraints from divisibility by 2 beyond last digit even? Already accounted.
+
+Thus N computed correctly.
+
+We can also verify by alternative method: Count number of permutations where sum of odd positions =18 and last digit even. Could compute directly using generating functions but our method seems solid.
+
+Let's test a few examples to sanity-check: Take O={1,2,7,8} (odd positions digits). E={3,4,5,6} (even positions). #even in E = 2 (4,6). So for this O, number of valid numbers = 24 * (2*6) = 24*12 = 288. Since there are 8 O choices, total N = 8*288 = 2304. Indeed each O gives 288.
+
+Check if any overcount? For each O we counted all permutations of odd positions (4!) and even positions with last digit even (#even * 3!). This yields distinct numbers because odd positions set and even positions set are fixed, and permutations within each set produce distinct numbers. No overlap between different O choices because the set of digits in odd positions differs. So total N = sum.
+
+Thus answer 279.
+
+Double-check: 2304-2025=279.
+
+Thus final answer \boxed{279}.
+
+Now produce final response with reasoning step by step.
+
+===== RESPONSE =====
+
+
+The number must be divisible by \(22 = 2 \times 11\).
+
+**Divisibility by 2:** the last digit (position 8) must be even: \(2,4,6,8\).
+
+**Divisibility by 11:** for an 8-digit number \(d_1d_2\ldots d_8\),  
+\((d_1+d_3+d_5+d_7)-(d_2+d_4+d_6+d_8)\) must be a multiple of \(11\).  
+Let \(S_o = d_1+d_3+d_5+d_7\) and \(S_e = d_2+d_4+d_6+d_8\).  
+We have \(S_o+S_e = 1+2+\cdots+8 = 36\).  
+If \(D = S_o-S_e\) is a multiple of \(11\), then \(S_o = \frac{36+D}{2}\) must be an integer, so \(D\) must have the same parity as \(36\) (even).  
+The possible even multiples of \(11\) in the range \(-16 \le D \le 16\) (since each sum is at most \(26\) and at least \(10\)) are only \(0\).  
+Thus \(S_o = S_e = 18\).
+
+Hence we need permutations of \(\{1,2,\dots,8\}\) such that:
+- the four digits in odd positions (1,3,5,7) sum to \(18\);
+- the four digits in even positions (2,4,6,8) sum to \(18\) (automatically if the odd sum is \(18\));
+- the digit in position 8 is even.
+
+---
+
+### Choosing the digits for odd positions
+
+We need 4‑element subsets of \(\{1,\dots,8\}\) with sum \(18\).  
+Listing them (each subset’s complement also sums to \(18\)):
+
+\[
+\begin{aligned}
+&\{1,2,7,8\},\; \{1,3,6,8\},\; \{1,4,5,8\},\; \{1,4,6,7\},\\
+&\{2,3,5,8\},\; \{2,3,6,7\},\; \{2,4,5,7\},\; \{3,4,5,6\}.
+\end{aligned}
+\]
+
+There are \(8\) such subsets. For each chosen subset \(O\) (odd‑position digits), the even‑position set is its complement \(E\), which also sums to \(18\) and contains exactly two even digits (since a 4‑set summing to \(18\) must have two odds and two evens).
+
+---
+
+### Arranging the digits
+
+- Odd positions: \(4!\) ways to arrange the 4 digits of \(O\).
+- Even positions: we must place an even digit in position 8.  
+  If \(E\) contains \(e\) even digits, there are \(e\) choices for position 8, and the remaining 3 digits can be arranged in the other even spots in \(3!\) ways.  
+  Here \(e = 2\) for every \(E\), so the number of valid even‑position arrangements is \(2 \times 3! = 2 \times 6 = 12\).
+
+Thus for each choice of \(O\) we have  
+\[
+4! \times (2 \times 3!) = 24 \times 12 = 288
+\]
+admissible numbers.
+
+---
+
+### Total count
+
+\[
+N = 8 \times 288 = 2304.
+\]
+
+---
+
+### Required difference
+
+\[
+N - 2025 = 2304 - 2025 = 279.
+\]
+
+\[
+\boxed{279}
+\]

@@ -1,0 +1,577 @@
+series: Nemotron 3 Super, OpenRouter (DeepInfra)
+model reported by the API: nvidia/nemotron-3-super-120b-a12b
+request id: gen-1798225186-2ByC7jmoyAUNR9sVDSX6
+run: 4
+problem: 10
+started: 2026-12-26 01:59:46+07:00
+finished: 2026-12-26 02:02:34+07:00
+tokens in: 330
+tokens out: 15546
+finish_reason: stop
+temperature: 1.0
+top_p: 0.95
+max_tokens: 128000
+system prompt: none
+answer: 81
+expected: 81
+correct: yes
+
+===== REASONING =====
+We need to compute the number of ways to fill a 3x9 grid (3 rows, 9 columns) with numbers 1..9 such that each row contains each number exactly once (i.e., each row is a permutation of 1..9) and each of the three 3x3 blocks (columns 1-3, 4-6, 7-9) also contains each number exactly once. Equivalent to a "Sudoku" of size 3x9 where only the rows and 3x3 subblocks need to contain numbers 1..9; columns have no restriction.
+
+Thus we have a 3x9 Latin rectangle? Actually it's a 3-row "Sudoku" where each column can have any numbers as long as the row and block conditions hold.
+
+Let’s restate: We have 3 rows, each row is a permutation of 1..9. The grid is partitioned into three blocks: columns 1-3, 4-6, 7-9. Within each block (a 3x3 submatrix), we must have each number 1..9 exactly once.
+
+Thus each block is a Latin square of order 3? No, it's a 3x3 region that must contain each of 9 numbers exactly once; that is simply a 3x3 arrangement of numbers 1..9 with each appearing exactly once. Since there are 3 rows and 3 columns in the block, each number appears exactly once in the block, meaning each block is a permutation matrix of numbers? Actually each number appears exactly once in the 3x3 block. So each block is essentially a placement of numbers 1..9 into the 9 cells of the block, each number used exactly once, with no further restrictions like rows/columns within block (except rows/columns of the whole grid already have restrictions). So each block is a 3x3 Latin square of order 9? No, it's just a permutation of numbers across the 9 cells.
+
+We need to count the total number of assignments of numbers to the 3x9 grid satisfying:
+
+- For each row i (i=1,2,3), the multiset of entries across columns 1..9 is {1,...,9} each exactly once.
+- For each block b (b=1,2,3 corresponding to columns 3*(b-1)+1 .. 3b), the 9 cells in rows 1..3 and those columns collectively contain each number 1..9 exactly once.
+
+Thus each block must be a permutation of numbers 1..9 placed into its 3x3 cells.
+
+We can think of constructing the grid column by column? Or think of each column as a triple (a,b,c) of numbers from 1..9 (top to bottom). The constraints: each row must have each number exactly once across its 9 columns. So for each number k, its occurrences across the grid: there are exactly three occurrences (since each row must contain each number once, and there are 3 rows, so total occurrences of each number is 3). And these three occurrences must be placed such that in each block, there is exactly one occurrence of each number (since each block contains each number exactly once). So for each number k, we need to place three copies of k, one in each block, and in each row exactly one copy per row (since each row must contain each number exactly once). Wait each row must contain each number exactly once across the 9 columns; there are 3 rows, so each number appears exactly once per row, total 3 times. And each block must contain each number exactly once; there are 3 blocks, so each number appears exactly once per block. So for each number k, we have a 3x3 assignment: we need to place one copy of k in each row and each block. That is like a Latin square of order 3: rows (1..3) vs blocks (1..3) assignment of the number k: each row gets the number in exactly one block, and each block gets the number in exactly one row. In other words, for each number k, we need to choose a permutation π_k of {1,2,3} indicating in which column-block (1,2,3) the number appears in each row. More precisely: For each row i, the number k appears in block π_k(i) (where π_k is a bijection from rows to blocks). Since each block must get exactly one occurrence of k, π_k is a permutation.
+
+Thus for each number k (1..9), we independently choose a permutation of the three blocks, indicating in which block column-group the number appears in each row. That yields 3! = 6 possibilities per number. Since there are 9 numbers, naive count would be 6^9.
+
+But we also need to assign, within each block, the exact column position (1,2,3 within the block) for each occurrence of each number. Because within a block, we have 3 columns (local columns 1,2,3) and 3 rows. For each block, we need to place the 9 numbers (each exactly once) into the 3x3 cells. The constraints from rows: each row already has specified which block each number appears in (via π_k). So for a given block b, we know for each row i, which number(s) appear in that block in row i: those numbers k for which π_k(i) = b. Since π_k is a permutation, for each block b and row i, there is exactly one number k such that π_k(i) = b (because each row i must have each number exactly once across blocks, and each block gets exactly one number per row). Wait check: For a fixed row i, each number k appears in exactly one block (given by π_k(i)). Conversely, for a fixed block b and row i, there is exactly one number k such that π_k(i)=b, because the mapping k -> π_k(i) is a function from numbers to blocks; but we need that each block gets exactly one number in that row? Actually the row constraint: each row must contain each number 1..9 exactly once across the 9 columns. That means in row i, across the 9 columns (3 blocks * 3 columns per block), we have each number exactly once. So for row i, the 9 numbers are distributed among the three blocks, each block getting exactly 3 numbers (since there are 9 numbers and 3 blocks, and each block has 3 columns in that row). Indeed, each block has 3 cells in that row (columns belonging to that block). So in row i, block b contains exactly 3 numbers (one in each of its 3 columns). So for each row i and block b, there are exactly 3 numbers k such that π_k(i) = b. Not one. Because each block has 3 columns in that row, so we need to assign 3 numbers to those columns. Let's re-evaluate.
+
+Our earlier reasoning mistakenly considered each number appears once per block and once per row, but that would give a Latin square of order 3 for each number, which would imply each number appears exactly once per row and per block, total 3 occurrences, but each block has 3 rows, so if each number appears exactly once per block, then each block would have each number exactly once, which matches the block condition (each number appears exactly once in the block). However, the row condition says each number appears exactly once per row. So if each number appears exactly once per block and exactly once per row, then for a fixed row i and block b, how many times does number k appear? It can appear at most once because if it appears in row i and block b, that's the unique occurrence of k in that row (since each number appears once per row) and also the unique occurrence of k in that block (since each number appears once per block). So for each (i,b), there is at most one number k such that π_k(i)=b. But we need to fill the 3 cells in row i, block b with three distinct numbers. So we would need three different numbers k1,k2,k3 such that each satisfies π_k(i)=b. But if the mapping from numbers to blocks for a fixed row i is a function f_i: {1..9} -> {1,2,3} given by f_i(k)=π_k(i), then the condition that each block gets exactly 3 numbers in row i is equivalent to saying that each block appears exactly 3 times as the image of f_i. That is, f_i is a 9-to-3 mapping where each block has exactly 3 preimages. Since there are 9 numbers, each block must get exactly 3 numbers. So indeed, for each row i, the assignment of numbers to blocks (via π_k) must be such that each block receives exactly 3 numbers. That is equivalent to saying that for each row i, the permutation π_k (as k varies) yields each block exactly 3 times. But π_k is a permutation of blocks for each number k individually; we cannot guarantee that across numbers, the counts per block per row are equal unless we impose additional constraints.
+
+Thus the earlier assumption that we can independently choose π_k for each number k is insufficient; we must also satisfy that for each row i, the multiset {π_k(i) : k=1..9} contains each block exactly 3 times. Similarly, for each block b, the multiset {π_k^{-1}(b) : k=1..9}?? Actually block condition: each block must contain each number exactly once. That means for each block b and each number k, there is exactly one row i such that the number k appears in block b in row i. That is exactly the condition that for each number k, π_k is a bijection from rows to blocks? Let's check: For a fixed number k, we need exactly one occurrence in each block (since block contains each number once). And we also need exactly one occurrence in each row (since row contains each number once). So for number k, we need to place it in the 3x3 grid such that there is exactly one in each row and each block. That is equivalent to choosing a permutation π_k: rows -> blocks indicating in which block the number k appears in each row. Because for each row i, we assign the block where k appears; since each block must get exactly one occurrence of k, the mapping from rows to blocks must be a bijection (i.e., a permutation). So indeed, for each number k, π_k must be a permutation of {1,2,3}. This gives 6 possibilities per number, independent across numbers? However, we also need to satisfy the row condition that each row gets each number exactly once. But that condition is already enforced by the per-number condition? Let's see: For a fixed row i, we need each number k to appear exactly once in that row. The per-number condition already says that for each number k, there is exactly one occurrence in row i (since π_k(i) tells which block it's in, and within that block we will place it in a specific column). So the per-number condition ensures each number appears exactly once in each row. Wait, does it? The per-number condition only specifies the block where the number appears in each row, not the exact column within that block. But it does guarantee that the number appears exactly once in each row (since we assign it to a block, and then later we will place it in a specific column within that block). So yes, each number appears exactly once per row automatically if we assign for each number a permutation of blocks across rows. Similarly, the block condition that each block contains each number exactly once is also satisfied if for each number we assign a permutation of blocks across rows: because for each block b, the number k appears in exactly one row (the row i such that π_k(i)=b). So each block gets exactly one occurrence of each number. So the per-number condition alone actually guarantees both the row and block conditions! Let's verify: For each number k, we choose a permutation π_k: {1,2,3} -> {1,2,3} (rows to blocks). Then we place the number k in cell (row i, block π_k(i), column ???). We still need to assign a specific column within the block (i.e., which of the three columns inside that block) for each occurrence. If we can assign columns arbitrarily such that each cell gets exactly one number and each row/column within the block? Actually we have no column constraints besides that each row must have each number exactly once across the 9 columns (already satisfied by per-number condition) and each block must have each number exactly once (also satisfied). There is no restriction on columns within a block (i.e., no Sudoku column constraint). So we can assign the three occurrences of number k (one per row) to any of the three columns within their respective blocks, as long as we don't place two numbers in the same cell (i.e., each cell gets at most one number). Since each block has 3 rows and 3 columns, we need to fill its 9 cells with the 9 numbers, each exactly once. The per-number condition already assigns each number to a specific row and block (i.e., to a specific row-block pair). Within that block, we still need to assign which column (1,2,3) the number goes to, for each row. So for each block b, we have a 3x3 grid (rows 1..3, columns c=1,2,3 within block). For each number k, we know its assigned row i = π_k^{-1}(b) (the row where it appears in block b). So each number k is assigned to a specific row i within block b. Thus within each block, we have exactly one number assigned to each row (since π_k is a bijection). So we have a assignment of numbers to rows: each row gets exactly one number (since for each block b and row i, there is exactly one number k such that π_k(i)=b). Wait earlier we concluded each row i in block b gets exactly one number? Let's check: For fixed block b and row i, the condition π_k(i)=b selects those numbers k for which π_k maps i to b. Since π_k is a permutation per number, for a fixed i, as k varies, π_k(i) takes values in {1,2,3}. How many k map to a given b? It depends on the collection of permutations π_k. There's no guarantee that exactly 3 numbers map to each b for a given i. Indeed, we need to fill the block b's row i with 3 numbers (since there are 3 columns). So we need exactly 3 numbers k such that π_k(i)=b. So the per-number condition alone does not guarantee that each row i in each block b gets exactly 3 numbers; it only guarantees that each number appears exactly once per row and per block. To satisfy the Sudoku-like condition that each block contains each number exactly once (already satisfied) and each row contains each number exactly once (already satisfied), we still need to ensure that the placement of numbers within each block respects that each block has exactly 9 cells, and we are placing exactly one number per cell. The per-number condition gives us a placement of each number to a specific row and block, but leaves the column within block free. So we need to assign columns to avoid collisions: within each block, we cannot assign two numbers to the same cell (same row and same column). Since each block has 3 rows, and we have exactly one number per row assigned to that block (from the per-number condition? Actually we need to check: does each block get exactly one number per row? Let's derive: For a given block b and row i, how many numbers k are assigned to that block and row? That is the number of k such that π_k(i) = b. Since each number k must appear exactly once in each row (across blocks), the total number of numbers assigned to row i across all blocks is 9 (since each number appears once in row i). These 9 numbers are distributed among the three blocks according to the values π_k(i). So for each row i, the multiset {π_k(i): k=1..9} is a distribution of 9 items into 3 blocks. There is no further constraint that each block gets exactly 3; it could be any distribution that sums to 9. However, the block condition: each block must contain each number exactly once. That means for each block b, across all rows, each number appears exactly once. That is already satisfied by per-number condition. It does not impose any restriction on how many numbers appear in a given row of that block. So indeed, the per-number condition alone does not enforce that each row-block cell gets exactly 3 numbers; it only enforces that each number appears once per row and once per block. That yields a 3x3 contingency table where rows are the actual rows (1..3), columns are blocks (1..3), and entry (i,b) = number of numbers k such that π_k(i)=b. The row sums must be 9 (since each row i has 9 numbers total). The column sums must be 9 as well? Let's compute column sum for block b: sum_i (number of k with π_k(i)=b) = total number of assignments of numbers to block b across rows = each number k appears exactly once in block b (since π_k is a permutation), so each number contributes 1 to exactly one row i for block b. Thus column sum for block b = 9 (since there are 9 numbers, each appears once in block b). So indeed, the column sums are also 9. So we have a 3x3 matrix of nonnegative integers M where M[i][b] = count of numbers k with π_k(i)=b, satisfying:
+
+- Each row sum = 9.
+- Each column sum = 9.
+- Total sum = 27 (which is consistent: 3*9 = 27, also 3*9 = 27).
+
+Thus M is a 3x3 matrix with row and column sums all equal to 9. Since each entry is a count of numbers assigned to that row-block pair, and each number contributes exactly 1 to exactly one cell (i,b) where i = row, b = block = π_k(i). So M is a contingency table of the assignments of 9 distinct items (numbers) to 3x3 cells, with each item assigned to exactly one cell, and we have 9 items total. So M[i][b] is the number of numbers assigned to cell (i,b). Since we have 9 items, the sum of all M[i][b] = 9. Wait earlier we said each row sum =9 and column sum =9, but that would give total sum = 3*9 =27, not 9. Something is off.
+
+Let's re-evaluate: We have 9 numbers (1..9). For each number k, we assign it to a pair (i,b) where i = row, b = block, according to π_k: i -> b. So each number picks exactly one (i,b) pair. So across all numbers, we have 9 assignments, each to a cell (i,b). So the total number of assignments is 9. Therefore, the sum over i,b of M[i][b] = 9, where M[i][b] = number of numbers assigned to that cell. But earlier we argued each row i must have 9 numbers total across blocks; that's wrong because each row i has 9 numbers total across the entire row (all 9 columns). However, each number appears exactly once in each row, so for a given row i, there are 9 numbers (each of the 9 numbers appears once in that row). So indeed, row i has 9 numbers. But those 9 numbers are distributed across the three blocks: each block b contributes some number of those 9 numbers to row i. So the number of numbers assigned to row i and block b is exactly how many of the 9 numbers have π_k(i)=b. Since there are 9 numbers total, the sum over b of M[i][b] = 9 for each row i. Similarly, for a given block b, how many numbers appear in that block? Each number appears exactly once in that block (since each block contains each number once). So across the three rows, block b gets exactly 9 numbers (one per number). So the sum over i of M[i][b] = 9 for each column b. Thus indeed, M[i][b] satisfies row sums =9 and column sums =9, and total sum = sum_i sum_b M[i][b] = 3*9 =27? Wait that would be 27, but we only have 9 numbers. Something contradictory: If each row i has 9 numbers, then across 3 rows we would have 27 number-occurrences. But we only have 9 numbers each appearing 3 times (once per row), so total occurrences = 9*3 = 27. Indeed, each number appears three times (once in each row). So total number of entries in the grid is 27 cells, each containing a number. So we are counting occurrences, not distinct numbers. So M[i][b] counts how many occurrences (i.e., how many of the 27 cell entries) are in row i and block b. Since each cell is in a specific row and block, M[i][b] is simply the number of cells in that row-block region. But the grid has exactly 3 cells per row per block (since each block has 3 columns, and each row has 3 cells in that block). So M[i][b] must equal 3 for all i,b! Because the grid structure fixes that: there are exactly 3 cells in each row and each block (since each block spans 3 columns, and each row passes through those 3 columns). So M[i][b] = 3 is forced by the geometry, independent of the numbers. Indeed, the grid has 3 rows, 9 columns partitioned into three blocks of 3 columns each. So each row has 3 columns in block 1, 3 in block 2, 3 in block 3. So each row-block pair corresponds to exactly 3 cells. So M[i][b] = 3 always. So the earlier interpretation of M[i][b] as count of numbers assigned to that cell is wrong; it's actually fixed: each cell is a distinct position, and we will place a number there. So we need to assign numbers to the 27 cells such that each row gets each number exactly once, and each block gets each number exactly once. This is equivalent to a 3x9 Latin rectangle with block constraints.
+
+Now, the per-number approach: For each number k, we need to place it exactly once in each row and exactly once in each block. That means for each number k, we need to choose a bijection between rows and blocks: i.e., a permutation π_k: rows -> blocks indicating in which block the number k appears in each row. Since there are 3 rows and 3 blocks, each number k will appear once in each row, and the block it appears in for row i is π_k(i). This uses up 3 placements of number k (one per row). Since there are 9 numbers, total placements = 27, matching the grid.
+
+Thus, for each number k, we independently choose a permutation π_k of {1,2,3} (6 choices). This determines, for each row i, which block the number k goes to. After choosing all π_k, we have for each cell (row i, block b) a set of numbers that are assigned to that cell: those numbers k such that π_k(i) = b. How many numbers are assigned to each cell? Since for each row i, across the 3 blocks, we have 9 numbers total (each number appears once in that row). So the distribution of numbers among the three blocks for row i is given by the counts c_{i,b} = |{k: π_k(i)=b}|. Since there are 9 numbers, and 3 blocks, we have c_{i,1}+c_{i,2}+c_{i,3}=9. Moreover, after we assign the π_k, we still need to assign, within each block b and row i, the exact column positions (1,2,3) for the numbers assigned to that cell. Since each cell (i,b) actually corresponds to 3 physical columns (the three columns inside block b). So we need to place the c_{i,b} numbers into those 3 columns, with no more than one number per column (since each column cell can hold only one number). But we have exactly 3 columns available per row-block cell. So we need c_{i,b} = 3 for all i,b to be able to place exactly one number per column. If c_{i,b} is not 3, then we would have either too many or too few numbers to fill the 3 columns in that row-block cell. However, note that the physical grid has exactly 3 cells in each row-block pair (since each block has 3 columns). So we must fill each of those 3 cells with a number. Therefore, for each row i and block b, we need exactly 3 numbers assigned to that pair. Hence we require that for each i,b, c_{i,b}=3. So the π_k must be chosen such that for each row i, the numbers are evenly distributed among the three blocks: each block gets exactly 3 numbers.
+
+Thus the condition reduces to: Choose for each number k a permutation π_k of {1,2,3} such that for each row i, the multiset {π_k(i) : k=1..9} contains each block exactly 3 times. Equivalently, the 9 permutations (one per number) when evaluated at a fixed row i give a sequence of length 9 over {1,2,3} where each symbol appears exactly 3 times.
+
+Thus we need to count the number of 9-tuples (π_1,...,π_9) of permutations of {1,2,3} (each from S_3) satisfying that for each i=1,2,3, the count of π_k(i)=1, =2, =3 are each exactly 3.
+
+Then, after choosing such π_k, we need to assign the numbers to specific columns within each block-row cell. For each cell (i,b), we have exactly 3 numbers assigned (the set S_{i,b} = {k: π_k(i)=b}). We need to place these 3 numbers into the 3 columns of block b in row i. Since the columns are distinct (left, middle, right within the block), we can permute the assignment arbitrarily: there are 3! ways to assign the 3 numbers to the 3 columns. Moreover, these assignments are independent across cells? We must ensure that each column within a block gets exactly one number per row (which is satisfied if we assign a permutation). There's no further constraint linking across rows or blocks because column constraints are absent. So for each of the 9 cells (i,b) (3 rows * 3 blocks), we have 3! ways to arrange the assigned numbers among the three columns. Since the cells are disjoint, total factor = (3!)^{9} = 6^{9}.
+
+Thus total number of grids = (number of valid 9-tuples of permutations) * 6^{9}.
+
+Now we need to compute N = number of 9-tuples (π_1,...,π_9) ∈ (S_3)^9 such that for each row i, the counts of outputs are balanced (each value appears exactly 3 times).
+
+Since S_3 has 6 elements. Let's denote the permutations as functions from {1,2,3} to {1,2,3}. We can think of each π as a 3-length word (π(1),π(2),π(3)) which is a permutation of 1,2,3.
+
+We need to count assignments of 9 such words such that for each position i (1,2,3), the multiset of the i-th coordinates across the 9 words has each symbol 1,2,3 exactly 3 times.
+
+This is reminiscent of counting Latin squares or orthogonal arrays. Essentially we need a 9 x 3 array where each row is a permutation of 1,2,3, and each column is a sequence of length 9 with each symbol appearing exactly 3 times. Equivalent to a 3-(9,3,1) design? Let's think.
+
+We have 9 rows (the numbers), each row is a permutation. Columns correspond to the grid rows (i). Actually let's rename: We have 9 items (numbers). For each item k, we assign a triple (a_k, b_k, c_k) where a_k = π_k(1) (block for row 1), b_k = π_k(2) (block for row 2), c_k = π_k(3) (block for row 3). Each triple is a permutation of {1,2,3}. So we have a 9x3 matrix where each row is a permutation of 1,2,3. Column 1 corresponds to block choices for grid row 1, column 2 for grid row 2, column 3 for grid row 3. The condition is that in each column, each symbol 1,2,3 appears exactly 3 times (since we need each block to get exactly 3 numbers per grid row). So we need a 9x3 matrix with rows being permutations of {1,2,3}, and each column is balanced (each symbol appears exactly 3 times). Count the number of such matrices.
+
+Thus N = number of 9x3 arrays with rows ∈ S_3, column sums balanced.
+
+We can compute N by counting the number of ways to assign to each of the 9 rows a permutation such that each column gets exactly three 1s, three 2s, three 3s.
+
+Since the columns are symmetric, we can think of distributing the 9 rows among the 6 possible permutation types, with certain constraints on column counts.
+
+Let’s enumerate the 6 permutations of {1,2,3}:
+
+1. (1,2,3)  // identity
+2. (1,3,2)  // swap 2 and 3
+3. (2,1,3)  // swap 1 and 2
+4. (2,3,1)  // cycle 1->2,2->3,3->1
+5. (3,1,2)  // cycle 1->3,2->1,3->2
+6. (3,2,1)  // reverse
+
+We can denote each permutation by its mapping of positions 1,2,3 to values.
+
+Let’s compute for each permutation type, the contribution to each column (i.e., the value at position 1,2,3). We need the total count of 1s,2s,3s in each column to be exactly 3.
+
+Let x1,...,x6 be the number of rows assigned to each permutation type (in order above). Then we have:
+
+Sum_{j=1}^6 x_j = 9 (total rows).
+
+Column 1 (position 1) counts: contributions from each permutation type:
+
+- perm1 (1,2,3): contributes 1 to col1.
+- perm2 (1,3,2): contributes 1.
+- perm3 (2,1,3): contributes 2.
+- perm4 (2,3,1): contributes 2.
+- perm5 (3,1,2): contributes 3.
+- perm6 (3,2,1): contributes 3.
+
+Thus col1 sum of values? Actually we need count of how many times each value appears, not sum of values. But we need the number of rows where col1 = 1, =2, =3 each equal to 3. So we need to count frequencies.
+
+Let’s define for each column, we need exactly 3 rows with value 1, 3 with value 2, 3 with value 3.
+
+Thus we can set up equations for counts of rows where column entry equals a particular value.
+
+For column 1:
+
+Number of rows with entry 1 = x1 + x2 (since perms 1 and 2 have first entry 1) = 3.
+Number with entry 2 = x3 + x4 = 3.
+Number with entry 3 = x5 + x6 = 3.
+
+Similarly, column 2 (position 2):
+
+Permutation entries at position 2:
+- perm1: 2
+- perm2: 3
+- perm3: 1
+- perm4: 3
+- perm5: 1
+- perm6: 2
+
+Thus:
+Count of 2's in col2 = x1 + x6 = 3? Wait check: perm1 gives 2, perm6 gives 2. Also any others? perm? perm2 gives 3, perm3 gives 1, perm4 gives 3, perm5 gives 1. So yes, 2's from perm1 and perm6: x1 + x6 = 3.
+Count of 3's in col2 = x2 + x4 = 3.
+Count of 1's in col2 = x3 + x5 = 3.
+
+Column 3 (position 3):
+Permutation entries:
+- perm1: 3
+- perm2: 2
+- perm3: 3
+- perm4: 1
+- perm5: 2
+- perm6: 1
+
+Thus:
+Count of 3's in col3 = x1 + x3 = 3.
+Count of 2's in col3 = x2 + x5 = 3.
+Count of 1's in col3 = x4 + x6 = 3.
+
+And we also have total rows: x1+x2+x3+x4+x5+x6 = 9.
+
+Now we have a system of linear equations over nonnegative integers.
+
+Let's list them:
+
+(1) x1 + x2 = 3   (col1=1 count)
+(2) x3 + x4 = 3   (col1=2)
+(3) x5 + x6 = 3   (col1=3)
+
+(4) x1 + x6 = 3   (col2=2)
+(5) x2 + x4 = 3   (col2=3)
+(6) x3 + x5 = 3   (col2=1)
+
+(7) x1 + x3 = 3   (col3=3)
+(8) x2 + x5 = 3   (col3=2)
+(9) x4 + x6 = 3   (col3=1)
+
+(10) sum xi = 9.
+
+We have 9 variables, many equations. Likely the solution is unique or limited.
+
+Let's solve.
+
+From (1): x2 = 3 - x1.
+From (2): x4 = 3 - x3.
+From (3): x6 = 3 - x5.
+
+Plug into others.
+
+Equation (4): x1 + x6 = 3 => x1 + (3 - x5) = 3 => x1 - x5 + 3 = 3 => x1 - x5 = 0 => x1 = x5.
+
+Equation (5): x2 + x4 = 3 => (3 - x1) + (3 - x3) = 3 => 6 - x1 - x3 = 3 => x1 + x3 = 3. (Equation A)
+
+Equation (6): x3 + x5 = 3 => x3 + x1 = 3 (since x5 = x1) => x3 + x1 = 3. Same as (A). So consistent.
+
+Equation (7): x1 + x3 = 3 => same as (A). So (7) is same.
+
+Equation (8): x2 + x5 = 3 => (3 - x1) + x1 = 3 => 3 = 3, automatically satisfied.
+
+Equation (9): x4 + x6 = 3 => (3 - x3) + (3 - x5) = 3 => 6 - x3 - x5 = 3 => x3 + x5 = 3 => using x5 = x1, we get x3 + x1 = 3, again (A).
+
+Equation (10): sum xi = x1 + x2 + x3 + x4 + x5 + x6 = x1 + (3 - x1) + x3 + (3 - x3) + x1 + (3 - x1) = Let's compute: x1 + 3 - x1 = 3; plus x3 + 3 - x3 = 3; plus x1 + 3 - x1 = 3. So total = 3+3+3 = 9. So (10) is automatically satisfied given the previous relations.
+
+Thus the constraints reduce to:
+
+- x1 = x5.
+- x1 + x3 = 3.
+- x2 = 3 - x1.
+- x4 = 3 - x3.
+- x6 = 3 - x5 = 3 - x1.
+
+All variables must be nonnegative integers.
+
+So we have parameters x1 and x3, with x1, x3 ≥ 0 integers, and also need x2 = 3 - x1 ≥ 0 => x1 ≤ 3; x4 = 3 - x3 ≥ 0 => x3 ≤ 3; x5 = x1 ≥ 0 automatically; x6 = 3 - x1 ≥ 0 => x1 ≤ 3. Also x1≥0, x3≥0.
+
+Thus x1 ∈ {0,1,2,3}, x3 ∈ {0,1,2,3} with the only additional constraint x1 + x3 = 3 (from x1 + x3 = 3). So solutions: (x1, x3) pairs satisfying sum=3 and each between 0 and 3 inclusive.
+
+Thus possibilities:
+
+- x1=0, x3=3
+- x1=1, x3=2
+- x1=2, x3=1
+- x1=3, x3=0
+
+Now compute the other variables:
+
+Case 1: x1=0, x3=3.
+Then:
+x2 = 3 - x1 = 3.
+x4 = 3 - x3 = 0.
+x5 = x1 = 0.
+x6 = 3 - x1 = 3.
+
+So distribution: x1=0, x2=3, x3=3, x4=0, x5=0, x6=3.
+
+Check sum: 0+3+3+0+0+3=9.
+
+Case 2: x1=1, x3=2.
+x2 = 3-1=2.
+x4 = 3-2=1.
+x5 = x1=1.
+x6 = 3-1=2.
+Thus: x1=1, x2=2, x3=2, x4=1, x5=1, x6=2. Sum =1+2+2+1+1+2=9.
+
+Case 3: x1=2, x3=1.
+x2 = 3-2=1.
+x4 = 3-1=2.
+x5 = x1=2.
+x6 = 3-2=1.
+Thus: x1=2, x2=1, x3=1, x4=2, x5=2, x6=1. Sum=2+1+1+2+2+1=9.
+
+Case 4: x1=3, x3=0.
+x2 = 3-3=0.
+x4 = 3-0=3.
+x5 = x1=3.
+x6 = 3-3=0.
+Thus: x1=3, x2=0, x3=0, x4=3, x5=3, x6=0. Sum=3+0+0+3+3+0=9.
+
+Thus there are 4 solutions for the counts of each permutation type.
+
+Now, for each solution (x1,...,x6), we need to count the number of ways to assign the 9 distinct numbers (labels 1..9) to the 9 rows, where we decide which numbers get which permutation type, according to the counts x_j. Since the numbers are distinct, we need to count the number of assignments of the 9 numbers to the 6 permutation types with given multiplicities. That is: number of ways to partition the set of 9 distinct items into groups of sizes x1,x2,x3,x4,x5,x6, where the groups are labeled by permutation type. That's the multinomial coefficient: 9! / (x1! x2! x3! x4! x5! x6!).
+
+Thus N = sum over the 4 solutions of (9! / (x1! x2! x3! x4! x5! x6!)).
+
+Then total number of grids = N * (3!)^{9} = N * 6^{9}.
+
+We need to express this total as p^a * q^b * r^c * s^d with distinct primes p,q,r,s and positive exponents a,b,c,d, then compute p*a + q*b + r*c + s*d.
+
+We'll compute N and then total.
+
+First compute 9! = 362880.
+
+Now compute each case's denominator product.
+
+Case 1: (x1,x2,x3,x4,x5,x6) = (0,3,3,0,0,3). Note that factorials of zero are 1.
+
+Denominator = 0! * 3! * 3! * 0! * 0! * 3! = 1 * 6 * 6 * 1 * 1 * 6 = 6*6*6 = 216.
+
+Thus term1 = 9! / 216 = 362880 / 216 = let's compute: 362880 / 200 = 1814.4, but better exact: 216 * 1000 = 216000; remainder 146880; 216 * 600 = 129600; remainder 17280; 216 * 80 = 17280; so total 1000+600+80 = 1680. So term1 = 1680.
+
+Check: 216 * 1680 = 216*1000=216000; 216*600=129600 sum=345600; 216*80=17280 sum=362880. Yes.
+
+Case 2: (1,2,2,1,1,2). Denominator = 1! * 2! * 2! * 1! * 1! * 2! = 1 * 2 * 2 * 1 * 1 * 2 = 8.
+
+Thus term2 = 362880 / 8 = 45360.
+
+Case 3: (2,1,1,2,2,1). Denominator = 2! * 1! * 1! * 2! * 2! * 1! = 2 *1*1*2*2*1 = 8 as well (since 2*2*2=8). So term3 = 45360.
+
+Case 4: (3,0,0,3,3,0). Denominator = 3! * 0! * 0! * 3! * 3! * 0! = 6 *1*1*6*6*1 = 6*6*6 = 216. Same as case1. So term4 = 1680.
+
+Thus N = term1 + term2 + term3 + term4 = 1680 + 45360 + 45360 + 1680 = (1680+1680)=3360; (45360+45360)=90720; sum = 94080? Wait 3360+90720=94080. Yes N = 94080.
+
+Thus number of valid assignments of permutations to numbers is 94080.
+
+Now total grids = N * 6^9.
+
+Compute 6^9: 6^1=6; 6^2=36; 6^3=216; 6^4=1296; 6^5=7776; 6^6=46656; 6^7=279936; 6^8=1679616; 6^9=10077696? Let's compute: 6^8 = 1679616 (I recall 6^8 = 1679616). Multiply by 6 gives 6^9 = 10077696. Yes.
+
+Thus total = 94080 * 10077696.
+
+We need to factor this into prime powers.
+
+First factor 94080 and 10077696.
+
+Compute prime factorization.
+
+Let's factor 94080.
+
+94080 = 94 * 1000 + 80? Actually better: divide by 10: 9408 *10? But 10=2*5. Let's do systematic.
+
+94080 is even: divide by 2: 47040
+again: 23520
+again: 11760
+again: 5880
+again: 2940
+again: 1470
+again: 735
+Now 735 is odd. So we divided by 2^? Let's count: 94080 -> 47040 (1), 23520 (2), 11760 (3), 5880 (4), 2940 (5), 1470 (6), 735 (7). So 2^7 * 735.
+
+Now factor 735: 735 = 3 * 245 = 3 * 5 * 49 = 3 * 5 * 7^2. So 735 = 3 * 5 * 7^2.
+
+Thus 94080 = 2^7 * 3 * 5 * 7^2.
+
+Check: 2^7=128; 128*3=384; 384*5=1920; 1920*49=1920*50 -1920 =96000-1920=94080. Yes.
+
+Thus 94080 = 2^7 * 3^1 * 5^1 * 7^2.
+
+Now factor 10077696 = 6^9 = (2*3)^9 = 2^9 * 3^9.
+
+Because 6 = 2*3, so 6^9 = 2^9 * 3^9.
+
+Thus total = (2^7 * 3 * 5 * 7^2) * (2^9 * 3^9) = 2^(7+9) * 3^(1+9) * 5^1 * 7^2 = 2^16 * 3^10 * 5^1 * 7^2.
+
+Thus prime factorization: 2^16 * 3^10 * 5^1 * 7^2.
+
+We have four distinct primes: 2,3,5,7. Exponents: a=16 for p=2? But we need to assign p,q,r,s as distinct primes; the expression p^a * q^b * r^c * s^d where p,q,r,s are distinct primes and a,b,c,d positive integers. The order doesn't matter; we just need to compute p*a + q*b + r*c + s*d. Since the sum is symmetric? Actually p*a + q*b + r*c + s*d depends on which prime is paired with which exponent. But the problem statement: "The number of different ways to fill such a grid can be written as p^a · q^b · r^c · s^d where p, q, r, and s are distinct prime numbers and a, b, c, and d are positive integers. Find p·a + q·b + r·c + s·d." This implies that the representation is unique up to ordering? Typically, given a number's prime factorization, the primes are uniquely determined (the set of primes) and the exponents are uniquely determined. So we can just match each prime with its exponent. So p=2, a=16; q=3, b=10; r=5, c=1; s=7, d=2 (or any permutation). Then compute p*a + q*b + r*c + s*d = 2*16 + 3*10 + 5*1 + 7*2 = 32 + 30 + 5 + 14 = 81.
+
+Thus answer should be 81.
+
+But we must double-check that we haven't missed any factor. Let's verify the reasoning thoroughly.
+
+We assumed that after choosing the π_k permutations satisfying the column balance, we can independently assign the numbers to columns within each block-row cell with 3! possibilities each. Is that correct? Let's examine: For each cell (i,b) (row i, block b), we have exactly 3 numbers assigned (since we enforced balance). We need to place these 3 numbers into the 3 columns of that block in that row. Since the columns are distinct (left, middle, right), any bijection from the set of 3 numbers to the 3 columns yields a valid filling. There are 3! ways. Moreover, these choices are independent across different cells because they involve disjoint sets of cells. So total factor = (3!)^{9} = 6^9.
+
+But is there any overcounting or undercounting due to the fact that the numbers are labeled? We already accounted for labeling of numbers in the selection of π_k (assigning each number a permutation). Then we assigned columns within cells. That yields a unique filling. Conversely, given a filling, we can recover π_k by looking at, for each number k, which block it appears in each row (since each number appears exactly once per row and per block, we can determine the block for each row). And we can recover the column assignment by looking at the exact column within the block. So the mapping is bijective. So total count = N * 6^9.
+
+Now we need to verify N = 94080 is correct.
+
+Let's double-check the counting of N via another method to ensure no mistake.
+
+We have 9 numbers, each assigned a permutation of {1,2,3} (their block choices per row). The condition: for each row i, each block appears exactly 3 times among the 9 numbers' π_k(i). Equivalent to: the 9x3 matrix with rows being permutations, columns balanced.
+
+We solved the equations and got 4 solutions for the counts of each permutation type, and then counted assignments of numbers to those types via multinomial.
+
+Let's verify the enumeration of permutation types and the equations.
+
+List permutations with their triple (col1,col2,col3):
+
+1: (1,2,3)
+2: (1,3,2)
+3: (2,1,3)
+4: (2,3,1)
+5: (3,1,2)
+6: (3,2,1)
+
+Now compute column-wise counts of values:
+
+Column1: values: perm1:1, perm2:1, perm3:2, perm4:2, perm5:3, perm6:3. So indeed, 1's from perms1&2; 2's from perms3&4; 3's from perms5&6.
+
+Column2: perm1:2, perm2:3, perm3:1, perm4:3, perm5:1, perm6:2. So 1's from perms3&5; 2's from perms1&6; 3's from perms2&4.
+
+Column3: perm1:3, perm2:2, perm3:3, perm4:1, perm5:2, perm6:1. So 1's from perms4&6; 2's from perms2&5; 3's from perms1&3.
+
+Thus equations:
+
+col1: x1+x2 = # of 1's = 3
+x3+x4 = # of 2's = 3
+x5+x6 = # of 3's = 3
+
+col2: x3+x5 = # of 1's = 3
+x1+x6 = # of 2's = 3
+x2+x4 = # of 3's = 3
+
+col3: x4+x6 = # of 1's = 3
+x2+x5 = # of 2's = 3
+x1+x3 = # of 3's = 3
+
+Yes matches earlier.
+
+We solved and got 4 solutions.
+
+Let's verify each solution yields nonnegative integers.
+
+Solution A: x1=0,x2=3,x3=3,x4=0,x5=0,x6=3.
+
+Check: col1: x1+x2=0+3=3 ok; x3+x4=3+0=3 ok; x5+x6=0+3=3 ok.
+col2: x3+x5=3+0=3 ok; x1+x6=0+3=3 ok; x2+x4=3+0=3 ok.
+col3: x4+x6=0+3=3 ok; x2+x5=3+0=3 ok; x1+x3=0+3=3 ok.
+
+Solution B: x1=1,x2=2,x3=2,x4=1,x5=1,x6=2.
+col1:1+2=3;2+1=3;1+2=3 ok.
+col2:2+1=3? Wait x3+x5=2+1=3; x1+x6=1+2=3; x2+x4=2+1=3 ok.
+col3: x4+x6=1+2=3; x2+x5=2+1=3; x1+x3=1+2=3 ok.
+
+Solution C: x1=2,x2=1,x3=1,x4=2,x5=2,x6=1.
+col1:2+1=3;1+2=3;2+1=3 ok.
+col2:1+2=3? x3+x5=1+2=3; x1+x6=2+1=3; x2+x4=1+2=3 ok.
+col3: x4+x6=2+1=3; x2+x5=1+2=3; x1+x3=2+1=3 ok.
+
+Solution D: x1=3,x2=0,x3=0,x4=3,x5=3,x6=0.
+col1:3+0=3;0+3=3;3+0=3 ok.
+col2:0+3=3? x3+x5=0+3=3; x1+x6=3+0=3; x2+x4=0+3=3 ok.
+col3: x4+x6=3+0=3; x2+x5=0+3=3; x1+x3=3+0=3 ok.
+
+All good.
+
+Now compute multinomial coefficients:
+
+Case A: x1=0,x2=3,x3=3,x4=0,x5=0,x6=3 => denominator = 0!3!3!0!0!3! = 6*6*6 = 216. 9!/216 = 362880/216 = 1680.
+
+Case B: 1,2,2,1,1,2 => denominator = 1!*2!*2!*1!*1!*2! = 2*2*2=8. 9!/8=45360.
+
+Case C: 2,1,1,2,2,1 => denominator = 2!*1!*1!*2!*2!*1! = 2*2*2=8 => 45360.
+
+Case D: 3,0,0,3,3,0 => denominator = 3!*0!*0!*3!*3!*0! = 6*6*6=216 => 1680.
+
+Sum = 1680+45360+45360+1680 = 94080.
+
+Thus N=94080.
+
+Now total = 94080 * 6^9.
+
+6^9 = (2*3)^9 = 2^9 * 3^9.
+
+Thus total = 2^7 * 3 * 5 * 7^2 * 2^9 * 3^9 = 2^(7+9)=2^16, 3^(1+9)=3^10, 5^1, 7^2.
+
+Thus exponents: 2^16, 3^10, 5^1, 7^2.
+
+Now compute p*a + q*b + r*c + s*d: 2*16=32, 3*10=30, 5*1=5, 7*2=14, sum=81.
+
+Thus answer 81.
+
+Double-check if any other primes appear? No.
+
+Thus final answer: \boxed{81}.
+
+We should also consider if there is any overcount due to the fact that the blocks are heavily outlined but maybe the blocks are considered indistinguishable? No, the blocks are fixed positions (columns 1-3, 4-6, 7-9). So they are distinct.
+
+Also, the rows are distinct (top, middle, bottom). So our counting treats them as distinct, which is correct.
+
+Thus answer is 81.
+
+But let's do a sanity check: The total number of 3x9 grids with each row a permutation and each block containing each number once might be something like (9!)^3? Not exactly. Let's approximate: If we ignore block constraints, number of ways to fill rows independently such that each row is a permutation: (9!)^3 ≈ (362880)^3 ≈ 4.78e16. Our number is much smaller: 94080 * 6^9 ≈ 94080 * 10,077,696 ≈ 9.48e11? Let's compute: 9.408e4 * 1.0077696e7 = 9.48e11 approx. Indeed about 9.48e11, which is much less than (9!)^3 ≈ 4.78e16, so block constraints reduce drastically, plausible.
+
+We could also try to compute via alternative method: Choose a Latin square of order 3? Not needed.
+
+Thus answer 81 seems correct.
+
+Now we need to output \boxed{81}.
+
+But before finalizing, let's double-check the step where we multiplied by (3!)^{9}. Is it always 3! per cell? For each cell (row i, block b), we have exactly 3 numbers assigned. We need to place them into the 3 columns of that block in that row. Since columns are distinct, any permutation works. However, we must ensure that after assigning columns, the column constraints (if any) are not violated. There are no column constraints in the problem statement (only rows and blocks). So it's fine.
+
+But wait: The problem statement says: "The $27$ cells of a $3 \times 9$ grid are filled in using the numbers $1$ through $9$ so that each row contains $9$ different numbers, and each of the three $3 \times 3$ blocks heavily outlined in the example below contains $9$ different numbers, as in the first three rows of a Sudoku puzzle." It does not mention any column restrictions. So indeed columns are free.
+
+Thus our counting stands.
+
+Now verify that the example given in the problem satisfies our conditions: The example shows a 3x9 grid (they show only three rows? Actually they show a 3x9 grid with three rows and nine columns, and they say it's as in the first three rows of a Sudoku puzzle. The example:
+
+\[
+\begin{array}{|c|c|c||c|c|c||c|c|c|}
+\hline
+4 & 2 & 8 & 9 & 6 & 3 & 1 & 7 & 5 \\
+\hline
+3 & 7 & 9 & 5 & 2 & 1 & 6 & 8 & 4 \\
+\hline
+5 & 6 & 1 & 8 & 4 & 7 & 9 & 2 & 3 \\
+\hline
+\end{array}
+\]
+
+Check: each row is a permutation of 1..9? Row1: 4,2,8,9,6,3,1,7,5 -> yes. Row2: 3,7,9,5,2,1,6,8,4 -> yes. Row3:5,6,1,8,4,7,9,2,3 -> yes. Each block (columns 1-3, 4-6, 7-9) contains numbers 1..9 exactly once? Block1 (cols1-3): 4,2,8;3,7,9;5,6,1 => numbers {1,2,3,4,5,6,7,8,9}? Let's list: 4,2,8,3,7,9,5,6,1 -> yes all 1-9. Block2: 9,6,3;5,2,1;8,4,7 => 9,6,3,5,2,1,8,4,7 => all 1-9. Block3:1,7,5;6,8,4;9,2,3 => all 1-9. So example valid.
+
+Thus our interpretation correct.
+
+Now we can also cross-check N by direct enumeration reasoning: The number of ways to assign to each number a permutation such that each row gets each block exactly 3 times. Equivalent to number of 9x3 arrays with rows permutations and columns balanced. Could also be computed as: Number of ways to choose a 3x3 matrix of counts (the x_i) times multinomial. We got 4 solutions for the count matrix. Then number of assignments of numbers to permutation types is multinomial. So N = sum_{solutions} 9!/(∏ x_i!). That seems correct.
+
+We can also compute N via generating functions or inclusion-exclusion, but our result seems plausible.
+
+Now check if any overcount: Suppose we have a particular filling. For each number k, we can deduce π_k(i) = block where k appears in row i. This yields a permutation because each number appears exactly once per block and per row? Wait we need to verify that from a valid filling, the mapping i -> block for number k is indeed a permutation. Since each number appears exactly once in each row (row condition) and exactly once in each block (block condition), for each number k, the blocks where it appears in the three rows must be all distinct (otherwise if it appeared in same block in two different rows, that block would have two copies of k, violating block condition). Also, it must appear in each block exactly once (since block condition says each block contains each number exactly once). So indeed, for each number k, the three occurrences are in three different blocks, one per row, and each block gets exactly one occurrence. Therefore, the mapping from rows to blocks is a bijection, i.e., a permutation. So π_k is well-defined and is a permutation.
+
+Thus the mapping from filling to (π_k) is well-defined and injective? Given the π_k and column assignments, we can reconstruct the filling uniquely. So it's bijection between fillings and pairs (π_k assignments satisfying balance, column assignments per cell). So our count is correct.
+
+Now check if any filling could yield the same π_k but different column assignments? Yes, column assignments differ, leading to different fillings. So factor (3!)^9 accounts for that.
+
+Thus total count = N * 6^9.
+
+Now compute N * 6^9 = 94080 * 10077696.
+
+Let's compute product to verify prime factorization: 94080 = 2^7 *3 *5 *7^2. Multiply by 2^9 *3^9 gives 2^16 *3^10 *5 *7^2. So yes.
+
+Now compute p*a + q*b + r*c + s*d: 2*16=32, 3*10=30, 5*1=5, 7*2=14 sum=81.
+
+Thus answer 81.
+
+We should ensure that the problem expects a single integer answer, and that it's between 0 and 999 inclusive. 81 fits.
+
+Thus final answer: \boxed{81}.
+
+Now produce final response with reasoning.
+
+===== RESPONSE =====
+
+
+The grid has 3 rows and 9 columns, divided into three $3\times3$ blocks (columns 1–3, 4–6, 7–9).  
+Each row must contain each number $1,\dots,9$ exactly once, and each block must also contain each number $1,\dots,9$ exactly once.
+
+For each number $k$, because it appears once in each row and once in each block, the block in which $k$ occurs in row $i$ must be a permutation of the three blocks.  
+Thus for each $k$ we choose a permutation $\pi_k\in S_3$ (6 choices) indicating the block of $k$ in row $i$.  
+The $\pi_k$ must also satisfy that in each fixed row $i$, each block is used exactly three times (since each row has three cells in each block).  
+Equivalently, if we write the $9$ permutations as rows of a $9\times3$ array (entry $(k,i)$ = $\pi_k(i)$), then each column must contain each symbol $1,2,3$ exactly three times.
+
+Let $x_1,\dots,x_6$ be the numbers of rows assigned to the six permutations  
+$(1,2,3), (1,3,2), (2,1,3), (2,3,1), (3,1,2), (3,2,1)$.  
+The balance conditions give the equations  
+
+\[
+\begin{aligned}
+x_1+x_2 &=3, & x_3+x_4 &=3, & x_5+x_6 &=3,\\
+x_3+x_5 &=3, & x_1+x_6 &=3, & x_2+x_4 &=3,\\
+x_4+x_6 &=3, & x_2+x_5 &=3, & x_1+x_3 &=3.
+\end{aligned}
+\]
+
+Solving yields four nonnegative‑integer solutions:
+
+\[
+\begin{array}{c|cccccc}
+ & x_1 & x_2 & x_3 & x_4 & x_5 & x_6 \\ \hline
+\text{I} & 0 & 3 & 3 & 0 & 0 & 3\\
+\text{II}& 1 & 2 & 2 & 1 & 1 & 2\\
+\text{III}&2 & 1 & 1 & 2 & 2 & 1\\
+\text{IV}& 3 & 0 & 0 & 3 & 3 & 0
+\end{array}
+\]
+
+For a given solution, the $9$ distinct numbers can be assigned to the permutation types in  
+$\displaystyle \frac{9!}{x_1!\,x_2!\,x_3!\,x_4!\,x_5!\,x_6!}$ ways.  
+Thus
+
+\[
+\begin{aligned}
+N &= \frac{9!}{0!\,3!\,3!\,0!\,0!\,3!}
+   +\frac{9!}{1!\,2!\,2!\,1!\,1!\,2!}
+   +\frac{9!}{2!\,1!\,1!\,2!\,2!\,1!}
+   +\frac{9!}{3!\,0!\,0!\,3!\,3!\,0!} \\
+  &= 1680+45360+45360+1680 = 94080.
+\end{aligned}
+\]
+
+After choosing the $\pi_k$, each cell (row $i$, block $b$) contains exactly three numbers (by the balance condition).  
+These three numbers can be placed in the three columns of that cell in $3!$ ways, independently for the $9$ cells.  
+Hence the total number of fillings is  
+
+\[
+N \times (3!)^9 = 94080 \times 6^9.
+\]
+
+Factorising:
+
+\[
+94080 = 2^7 \cdot 3 \cdot 5 \cdot 7^2,\qquad
+6^9 = (2\cdot3)^9 = 2^9 \cdot 3^9,
+\]
+
+so the total is  
+
+\[
+2^{16} \cdot 3^{10} \cdot 5^1 \cdot 7^2.
+\]
+
+Thus the primes are $2,3,5,7$ with exponents $16,10,1,2$ respectively.  
+Finally,
+
+\[
+p\cdot a + q\cdot b + r\cdot c + s\cdot d = 2\cdot16 + 3\cdot10 + 5\cdot1 + 7\cdot2 = 32+30+5+14 = 81.
+\]
+
+\[
+\boxed{81}
+\]
