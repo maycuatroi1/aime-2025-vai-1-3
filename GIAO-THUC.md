@@ -64,3 +64,5 @@ Ghi ngày 26/12/2026, trước khi chạy đủ. Một lượt DeepSeek đặt c
 Ghi ngày 26/12/2026, lúc 0h40. Tài khoản OpenRouter hết tiền ở câu thứ 80 trên 150: xong lượt 1 và 2, lượt 3 mới được 20 câu. Bốn lượt còn thiếu chạy trên Model Hub, cùng chỗ bán với VAI-1.3, nối tiếp lượt đối chứng đầu để đủ 5 lượt. Cấu hình không đổi. Phần đã chạy trên OpenRouter giữ nguyên.
 
 Sau đó tài khoản OpenRouter được nạp thêm, nên chạy nốt 70 câu còn thiếu ở đó. Hai nơi báo điểm riêng, mỗi nơi 5 lượt, không gộp. Từ lần chạy này script ghi thêm mã `id` mà API trả về.
+
+Kết quả đối chứng: Model Hub 28, 29, 30, 29 và 30 câu đúng trên 30, OpenRouter 29, 29, 30, 29 và 29.
