@@ -16,7 +16,7 @@ Dữ liệu gốc của phép đo ngày 25 và 26/12/2026: cho VAI-1.3, bán qua
 
 | Nghi vấn | Cách thử | Kết quả |
 | --- | --- | --- |
-| Sai đề, prompt hoặc script | Cho ba model khác làm y hệt | Đúng 146, 127 và 121 trên 150 |
+| Sai đề, prompt hoặc script | Cho ba model khác làm cùng đề, cùng script | Đúng 146, 127 và 121 trên 150 |
 | Gọi API sai cấu hình | Dùng system prompt và `temperature=0.7` như mã mẫu của Viettel trên các câu từng sai cả 5 lượt | Đúng 1 trên 7 |
 | Bộ lấy đáp số quá chặt | Nhặt cả đáp số trong phần suy luận khi câu trả lời không có | Thêm đúng 1 câu trên 150 |
 | Máy đo ghi sai số token hay giờ | Ghép với trang Logs trong tài khoản Model Hub | Khớp 300 trên 300 lần gọi |
@@ -44,7 +44,7 @@ Hai lần gọi `VAI-1.3` được ghi trong log của Viettel là `Qwen3 32B`:
 
 Cơ chế gần như chắc là tính năng dự phòng khi stream đứt của LiteLLM: [mã nguồn](https://github.com/BerriAI/litellm/blob/v1.81.0-stable/litellm/router.py#L1405-L1445) ghép đề, một câu nhắc hệ thống và phần đã viết rồi gửi cho model khác. `reproduce_fallback_tokens.py` dựng lại yêu cầu đó và đếm bằng tokenizer của Qwen3-32B, ra 39.567 và 407, trùng cả hai dòng log. Ở lần 02:04, Qwen3-32B giải lại từ đầu, viết được 1.393 token thì chạm [giới hạn ngữ cảnh 40.960](https://huggingface.co/Qwen/Qwen3-32B-FP8/blob/main/config.json) của nó.
 
-Ảnh chụp: [hai dòng log](console-log/viettel-console-log-qwen-row.png), [chi tiết lần 02:04](console-log/viettel-console-log-qwen-detail.png).
+Ảnh chụp: [hai dòng log](console-log/viettel-console-log-qwen-rows.png), [chi tiết lần 02:04](console-log/viettel-console-log-qwen-detail.png).
 
 Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó, API luôn báo model là `hosted_vllm/VAI-Legal-1.3.3`. Trang chủ Model Hub ghi dữ liệu được xử lý hoàn toàn tại trung tâm dữ liệu của Viettel, và Qwen3-32B cũng nằm trong bảng giá ở đó. Không có dấu hiệu dữ liệu đi ra ngoài Viettel.
 
@@ -52,7 +52,7 @@ Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó
 
 - [`results/`](results): mỗi câu một dòng, có giờ bắt đầu, giờ xong, số token vào, số token ra, đáp số, đáp án và link tới toàn văn.
 - [`responses/`](responses): toàn văn phần suy luận và câu trả lời, mỗi câu một file.
-- [`console-log/`](console-log): `all-calls.csv` là toàn bộ 404 dòng log trong tài khoản, cột `recorded_as` cho biết dòng đó ứng với câu trả lời nào. Hai file còn lại ghép từng lần tính điểm với log, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-log-first-call.png).
+- [`console-log/`](console-log): `all-calls.csv` là toàn bộ 404 dòng log trong tài khoản, cột `recorded_as` cho biết dòng đó ứng với câu trả lời nào. Hai file còn lại ghép từng lần tính điểm với log, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-log-run-1-problem-1.png).
 - [`data/`](data): JSONL do script ghi lại, tách theo lượt. `retries.jsonl` ghi từng lần đứt kết nối phải gọi lại. `trials/` là các lần chạy thử, không tính điểm. `recall/` là phép thử trí nhớ.
 - [`prompts/prompts.json`](prompts/prompts.json): mẫu prompt và SHA-256 của từng prompt đã gửi.
 - [`PROTOCOL.md`](PROTOCOL.md): cách đo và cách chấm chốt trước khi chạy, cùng những lần đổi và lý do.
