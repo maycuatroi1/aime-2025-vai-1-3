@@ -145,7 +145,11 @@ def main() -> None:
                 return None
             try:
                 got = ask(client, f"{a.base}/chat/completions", request_body(config, p["problem"]))
-                break
+                if len({name.split("/")[-1] for name in got["models"]}) == 1:
+                    break
+                error = f"answered by {got['models']}"
+                append("answered-by-other-model.jsonl", {"run": run, "problem": number, "models_seen": got["models"], "id": got["id"],
+                                                         "seconds": got["seconds"], "usage": got["usage"], "text": got["text"], "thinking": got["thinking"]})
             except httpx.HTTPStatusError as e:
                 if e.response.status_code not in RETRY_STATUS:
                     stop.set()

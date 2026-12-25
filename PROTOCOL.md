@@ -97,3 +97,12 @@ Ghi ngày 26/12/2026.
 - `gpt-oss-120b`, mức suy luận mặc định của OpenRouter là `medium`: 27, 23, 26, 20 và 25, gộp 121/150, tức 80,7%. OpenAI công bố 80,0 cho mức này.
 - Trí nhớ khi đọc: VAI-1.3 nhớ 120/120 mã, model nền 120/120.
 - Đối chiếu log: 150/150 lần gọi VAI-1.3 và 150/150 lần gọi DeepSeek-V4-Flash trên Model Hub có dòng log tương ứng.
+
+## Chạy bù cho đủ 10 lượt
+
+Ghi rạng sáng 26/12/2026, sau khi nạp thêm credit và trước khi gọi câu đầu tiên của đợt này. Lúc ghi đã biết kết quả 5 lượt đầu là 7, 5, 5, 6 và 7.
+
+- Chạy nốt lượt 6 (đã có 5 câu, đúng 3, từ tối 25/12, giữ nguyên) và chạy đủ lượt 7 tới 10. Cấu hình, prompt, cách chấm và số lần gọi song song như 5 lượt đầu.
+- Báo cả 10 lượt dù kết quả thế nào, kèm riêng 5 lượt đầu và 5 lượt sau để thấy có lệch theo giờ không.
+- Câu trả lời có model khác VAI-1.3 tham gia thì không phải của VAI-1.3: ghi vào `answered-by-other-model.jsonl`, báo riêng, rồi gọi lại câu đó. Tính như một lần đứt, tối đa sáu lần. Trong 150 lần của 5 lượt đầu, API luôn báo model là `VAI-Legal-1.3.3`.
+- Lượt đo lại ngày 31/12 vẫn giữ.
