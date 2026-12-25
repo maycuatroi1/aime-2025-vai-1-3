@@ -17,16 +17,19 @@ Dữ liệu gốc của phép đo ngày 25 và 26/12/2026: cho VAI-1.3, bán qua
 | Nghi vấn | Cách thử | Kết quả |
 | --- | --- | --- |
 | Sai đề, prompt hoặc script | Cho ba model khác làm y hệt | Đúng 146, 127 và 121 trên 150 |
-| Gọi API sai cấu hình | Dùng cấu hình trong mã mẫu của Viettel trên các câu từng sai cả 5 lượt | Đúng 1 trên 7 |
+| Gọi API sai cấu hình | Dùng system prompt và `temperature=0.7` như mã mẫu của Viettel trên các câu từng sai cả 5 lượt | Đúng 1 trên 7 |
 | Bộ lấy đáp số quá chặt | Nhặt cả đáp số trong phần suy luận khi câu trả lời không có | Thêm đúng 1 câu trên 150 |
 | Máy đo ghi sai số token hay giờ | Ghép với trang Logs trong tài khoản Model Hub | Khớp 300 trên 300 lần gọi |
 | Model không đọc được input dài | Hỏi lại tám mã số sau khi đọc tới gần 20.000 token | Nhớ 120 trên 120 mã |
 
 ## Số này nói được gì
 
-- Nói được: API công khai, trong khoảng 21:07 ngày 25/12 tới 00:35 ngày 26/12/2026 giờ Việt Nam, trả lời đúng 30 trên 150 lần làm.
+- Nói được: API công khai, trong khoảng 21:07 ngày 25/12 tới 00:15 ngày 26/12/2026 giờ Việt Nam, trả lời đúng 30 trên 150 lần làm.
 - Không nói được: điểm trong paper sai. API tự báo tên `hosted_vllm/VAI-Legal-1.3.3`, chưa rõ có phải bản trong paper không. Phép đo cũng không tách được lỗi do model hay do cách chạy model trên máy chủ.
 - Nemotron 3 Super sai 23 lần, trong đó 21 lần bị nhà cung cấp cắt ở 65.536 token khi chưa nghĩ xong, dù script xin tới 128.000. Điểm của nó vì vậy có thể còn thấp hơn khả năng thật.
+- Giao thức ban đầu định 10 lượt, giảm còn 5 vì credit khi lượt 1 mới có 17 câu. Lượt 6 dở dang có 5 câu, đúng 3, không tính vào điểm. Tính cả thì 33 trên 155.
+- Số token vào của VAI-1.3 luôn nhiều hơn model nền 128 token cho cùng một đề, nên có thể máy chủ tự chèn thêm một đoạn trước prompt.
+- Giờ bắt đầu do máy đo ghi lệch log của Viettel không quá 4 giây ở 149 lần và 31 giây ở một lần.
 - 14 trên 150 lần gọi VAI-1.3 bị trừ nhiều credit hơn số token API báo về, có thể do máy chủ chạy lại giữa chừng. Bỏ hết 14 lần đó thì còn đúng 27 trên 136.
 - Paper không ghi `temperature`, `top_p`, số token tối đa và số lượt, nên cột paper và các cột đo không chắc cùng điều kiện.
 
@@ -39,15 +42,17 @@ Hai lần gọi `VAI-1.3` được ghi trong log của Viettel là `Qwen3 32B`:
 | 25/12/2026 22:52:25 | `chatcmpl-a553028b-d1ce-4c88-987c-002116a8de26` | 407 | 9.028 | Script chỉ gọi `VAI-1.3`, và lần gọi này bắt đầu 1 giây sau khi câu 22 lượt 3 xong. Máy đo mất kết nối lúc 23:05 nên không nhận được câu trả lời |
 | 26/12/2026 02:04:16 | `chatcmpl-5d27eca6-726d-47b4-901e-12abc5962a2b` | 39.567 | 1.393 | [Toàn văn](responses/vai-1.3-vendor-settings/run-1/problem-09.txt), API trả về `model` là `custom_openai/Qwen/Qwen3-32B-FP8` |
 
-Ở lần thứ hai, đề chỉ chừng 250 token mà log ghi 39.567 token vào, nên nhiều khả năng máy chủ đưa phần VAI-1.3 đang viết dở cho Qwen3-32B viết tiếp. Vào cộng ra đúng 40.960, bằng [giới hạn ngữ cảnh của Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B-FP8/blob/main/config.json). Ảnh chụp: [trang Logs](console-log/viettel-console-log-qwen-row.png), [chi tiết](console-log/viettel-console-log-qwen-detail.png).
+Cơ chế gần như chắc là tính năng dự phòng khi stream đứt của LiteLLM: [mã nguồn](https://github.com/BerriAI/litellm/blob/v1.81.0-stable/litellm/router.py#L1405-L1445) ghép đề, một câu nhắc hệ thống và phần đã viết rồi gửi cho model khác. `reproduce_fallback_tokens.py` dựng lại yêu cầu đó và đếm bằng tokenizer của Qwen3-32B, ra 39.567 và 407, trùng cả hai dòng log. Ở lần 02:04, Qwen3-32B giải lại từ đầu, viết được 1.393 token thì chạm [giới hạn ngữ cảnh 40.960](https://huggingface.co/Qwen/Qwen3-32B-FP8/blob/main/config.json) của nó.
 
-Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó, API luôn báo model là `hosted_vllm/VAI-Legal-1.3.3`.
+Ảnh chụp: [hai dòng log](console-log/viettel-console-log-qwen-row.png), [chi tiết lần 02:04](console-log/viettel-console-log-qwen-detail.png).
+
+Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó, API luôn báo model là `hosted_vllm/VAI-Legal-1.3.3`. Trang chủ Model Hub ghi dữ liệu được xử lý hoàn toàn tại trung tâm dữ liệu của Viettel, và Qwen3-32B cũng nằm trong bảng giá ở đó. Không có dấu hiệu dữ liệu đi ra ngoài Viettel.
 
 ## Xem ở đâu
 
 - [`results/`](results): mỗi câu một dòng, có giờ bắt đầu, giờ xong, số token vào, số token ra, đáp số, đáp án và link tới toàn văn.
 - [`responses/`](responses): toàn văn phần suy luận và câu trả lời, mỗi câu một file.
-- [`console-log/`](console-log): từng lần gọi trên Model Hub ghép với dòng log của Viettel, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-log-first-call.png).
+- [`console-log/`](console-log): `all-calls.csv` là toàn bộ 404 dòng log trong tài khoản, cột `recorded_as` cho biết dòng đó ứng với câu trả lời nào. Hai file còn lại ghép từng lần tính điểm với log, có request ID, số credit và số giây. Kèm [ảnh chụp trang Logs](console-log/viettel-console-log-first-call.png).
 - [`data/`](data): JSONL do script ghi lại, tách theo lượt. `retries.jsonl` ghi từng lần đứt kết nối phải gọi lại. `trials/` là các lần chạy thử, không tính điểm. `recall/` là phép thử trí nhớ.
 - [`prompts/prompts.json`](prompts/prompts.json): mẫu prompt và SHA-256 của từng prompt đã gửi.
 - [`PROTOCOL.md`](PROTOCOL.md): cách đo và cách chấm chốt trước khi chạy, cùng những lần đổi và lý do.
@@ -59,6 +64,7 @@ Cả hai lần đều nằm ngoài 150 lần tính điểm. Trong 150 lần đó
 python3 regrade.py                    # chấm lại từ dữ liệu, không cần mạng
 python3 rebuild_prompts.py full-prompts   # tải đề từ MathArena, ghép đúng prompt đã gửi, so SHA-256
 shasum -a 256 -c SHA256SUMS
+pip install tokenizers jinja2 && python3 reproduce_fallback_tokens.py   # dựng lại số token của hai lần Qwen trả lời thay
 ```
 
 Chạy lại phép đo, cần khoá của Viettel AI Model Hub:
@@ -82,4 +88,4 @@ Thấy chỗ nào sai thì mở issue.
 
 ## In English
 
-Raw data of a test on 25 and 26 December 2026: VAI-1.3, served through the Viettel AI Model Hub API, answered the 30 AIME 2025 problems in five runs and got 7, 5, 5, 6 and 7 right (20%). Its paper and its product page report 93.33. With the same script and prompts, Nemotron 3 Super (its base model) got 127 of 150 right and gpt-oss-120b got 121 of 150 on OpenRouter, and DeepSeek-V4-Flash got 146 of 150 on the same Viettel hub. All 300 calls to the hub match rows in the vendor's own console log. The API reports its model as `hosted_vllm/VAI-Legal-1.3.3`; whether that is the checkpoint in the paper is unknown, so these numbers do not show that the paper's score is wrong.
+Raw data of a test on 25 and 26 December 2026: VAI-1.3, served through the Viettel AI Model Hub API, answered the 30 AIME 2025 problems in five runs and got 7, 5, 5, 6 and 7 right (20%). Its paper and its product page report 93.33. With the same script and prompts, Nemotron 3 Super (its base model) got 127 of 150 right and gpt-oss-120b got 121 of 150 on OpenRouter, and DeepSeek-V4-Flash got 146 of 150 on the same Viettel hub. All 300 scored calls to the hub match rows in the vendor's own console log. The API reports its model as `hosted_vllm/VAI-Legal-1.3.3`; whether that is the checkpoint in the paper is unknown, so these numbers do not show that the paper's score is wrong. Two VAI-1.3 calls outside the scored runs were finished by Qwen3-32B; `reproduce_fallback_tokens.py` shows that both token counts in the vendor's log match LiteLLM's mid-stream fallback exactly.

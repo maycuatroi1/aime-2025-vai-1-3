@@ -86,7 +86,9 @@ Ghi ngày 26/12/2026.
 - Đối chiếu với trang Logs trong tài khoản Viettel AI Model Hub: ghép từng câu trả lời với một dòng log theo số token vào, số token ra và giờ bắt đầu.
 - Tên file, code và khoá dữ liệu trong repo đổi sang tiếng Anh. Nội dung các câu trả lời giữ nguyên.
 - Nhà cung cấp `deepinfra/bf16/flex` cắt câu trả lời của Nemotron 3 Super ở 65.536 token, thấp hơn trần 128.000 mà script xin. Giữ nguyên kết quả, tính các lần bị cắt là sai theo đúng cách chấm đã chốt.
-- Lần gọi mã mẫu ở câu 9 do Qwen3-32B trả lời, không phải VAI-1.3, nên không tính vào kết quả của VAI-1.3. Từ đó script ghi mọi tên model xuất hiện trong một câu trả lời, ở trường `models_seen`.
+- Mã mẫu của Viettel ghi `max_tokens` là 1024. Phép thử giữ trần 128.000, vì 1024 token không đủ cho một bài AIME.
+- Lúc dừng script cũ, ba lần gọi không stream của câu 7, 9 và 10 đang chạy dở. Log có những dòng không ứng với câu trả lời nào trong repo, một phần có thể là các lần đó chạy tiếp trên máy chủ.
+- Lần gọi mã mẫu ở câu 9 do Qwen3-32B trả lời nốt, không phải VAI-1.3, nên không tính vào kết quả của VAI-1.3. Từ đó script ghi mọi tên model xuất hiện trong một câu trả lời, ở trường `models_seen`.
 - Gói 60.000 credit hết khi đang chạy mã mẫu, nên câu 13 và 14 không có kết quả. VAI-1.3 trả lời 7 câu còn lại, đúng 1.
 
 ## Kết quả kiểm lại
