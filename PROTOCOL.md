@@ -106,3 +106,5 @@ Ghi rạng sáng 26/12/2026, sau khi nạp thêm credit và trước khi gọi c
 - Báo cả 10 lượt dù kết quả thế nào, kèm riêng 5 lượt đầu và 5 lượt sau để thấy có lệch theo giờ không.
 - Câu trả lời có model khác VAI-1.3 tham gia thì không phải của VAI-1.3: ghi vào `answered-by-other-model.jsonl`, báo riêng, rồi gọi lại câu đó. Tính như một lần đứt, tối đa sáu lần. Trong 150 lần của 5 lượt đầu, API luôn báo model là `VAI-Legal-1.3.3`.
 - Lượt đo lại ngày 31/12 vẫn giữ.
+
+Kết quả, ghi ngày 27/12/2026: lượt 6 tới 10 đúng 4, 5, 5, 4 và 3 câu trên 30, gộp 21/150. Cả 10 lượt là 51/300. Đợt sau có 131 lần dài từ 5.000 token trở lên, đúng 3; 19 lần ngắn hơn, đúng 18. Lần ngắn mà sai là câu 10 lượt 7, không có đáp số. 11 lần phải gọi lại vì đứt kết nối. Không có câu nào do model khác trả lời. 20 câu sai cả 10 lượt.
